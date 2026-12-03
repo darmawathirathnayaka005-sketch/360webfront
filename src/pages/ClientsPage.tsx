@@ -95,7 +95,14 @@ export const ClientsPage: React.FC = () => {
                   <AutoFitLogo
                     src={safeLogo}
                     alt={client.name}
-                    className="w-full h-14"
+                    className="w-full h-16"
+                    opticalBox={{
+                      targetArea: 4200,
+                      minW: 52,
+                      maxW: 146,
+                      minH: 34,
+                      maxH: 58,
+                    }}
                   />
                 ) : (
                   <>
@@ -121,14 +128,14 @@ export const ClientsPage: React.FC = () => {
                 href={safeWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-28 rounded-xl border border-neutral-200 bg-[#F8F8F8] hover:border-[#E51B2A]/45 flex flex-col items-center justify-center p-4 text-center transition-colors"
+                className="h-28 rounded-xl border border-neutral-200 bg-[#F8F8F8] hover:bg-white hover:border-[#E51B2A]/45 hover:scale-[1.06] hover:shadow-[0_12px_28px_-10px_rgba(229,27,50,0.18)] flex flex-col items-center justify-center p-4 text-center transition-all duration-300"
               >
                 {cardInner}
               </a>
             ) : (
               <div
                 key={client.id}
-                className="h-28 rounded-xl border border-neutral-200 bg-[#F8F8F8] flex flex-col items-center justify-center p-4 text-center"
+                className="h-28 rounded-xl border border-neutral-200 bg-[#F8F8F8] hover:bg-white hover:border-neutral-300 hover:scale-[1.06] hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center p-4 text-center transition-all duration-300"
               >
                 {cardInner}
               </div>
@@ -178,17 +185,18 @@ export const ClientsPage: React.FC = () => {
               <GlassCard key={item.id} className="p-7 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-xl bg-black/40 border border-white/15 flex items-center justify-center overflow-hidden">
+                    <div className="w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-full bg-black/40 border-2 border-white/25 shadow-md flex items-center justify-center overflow-hidden">
                       {safeAvatar ? (
                         <img
                           src={safeAvatar}
                           alt={item.author}
                           loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top"
                         />
                       ) : (
-                        <span className="font-display text-xs font-extrabold text-white tracking-wider">
+                        <span className="font-display text-sm font-extrabold text-white tracking-wider">
                           {item.initials || item.author.slice(0, 2).toUpperCase()}
                         </span>
                       )}

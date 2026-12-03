@@ -1,4 +1,9 @@
 export type JournalCategory =
+  | 'Company News'
+  | 'Event Coverage'
+  | 'Digital Innovation'
+  | 'Service Expansion'
+  | 'Brand Collaboration'
   | 'Corporate Structure'
   | 'Technology & Transformation'
   | 'Operational Methodology'
@@ -25,13 +30,21 @@ export interface JournalArticle {
   isSampleEntry: boolean;
   coverImage: JournalMediaAsset;
   shortIntro: string;
+  subtitle?: string;
   content: string[];
   keyHighlights?: string[];
+  highlightsHeading?: string;
+  closingNote?: string;
   gallery: JournalMediaAsset[];
   relatedSlugs?: string[];
 }
 
 export const JOURNAL_CATEGORIES: JournalCategory[] = [
+  'Company News',
+  'Event Coverage',
+  'Digital Innovation',
+  'Service Expansion',
+  'Brand Collaboration',
   'Corporate Structure',
   'Technology & Transformation',
   'Operational Methodology',
@@ -40,10 +53,222 @@ export const JOURNAL_CATEGORIES: JournalCategory[] = [
 ];
 
 /**
- * Corporate News & Editorial Dispatches built around 360 Management
- * and its four core operating brands (Rewave Studio, NEXCEN, BizFin Corporate, Hire Now Lanka).
+ * Corporate News & Editorial Dispatches for 360 Management.
+ * Top 5 articles match the 360 News UI Design V1 & uploaded press imagery;
+ * subsequent articles populate the "More News" auto-sliding journal showcase.
  */
 export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
+  {
+    id: 'news-one-company-four-solutions',
+    slug: 'one-company-four-integrated-management-solutions',
+    title: 'One Company, Four Integrated Management Solutions',
+    category: 'Company News',
+    divisionName: '360 Management',
+    brandId: '360',
+    publishedAt: '2026-11-21',
+    publishedLabel: '2026 November 21',
+    readTime: '3 min read',
+    isSampleEntry: false,
+    coverImage: {
+      src: '/assets/aistudio/360.jpg_1aa42490.jpeg',
+      alt: '360 Management — Solutions Beyond Boundaries corporate brand plaque',
+      focalPointClass: 'object-center',
+    },
+    subtitle: '360 Management Strengthens Its Position with Four Specialized Business Brands',
+    shortIntro:
+      '360 Management (Pvt) Ltd is a registered management solutions company bringing together four specialized brands under one corporate identity: Rewave Studio, Nexcen, BizFin Corporate, and Hire Now Lanka.',
+    content: [
+      '360 Management Strengthens Its Position with Four Specialized Business Brands',
+      '360 Management (Pvt) Ltd is a registered management solutions company bringing together four specialized brands under one corporate identity: Rewave Studio, Nexcen, BizFin Corporate, and Hire Now Lanka.',
+      'Covering four essential business functions, Marketing, Administration, Finance, and Human Resource Management – 360 Management provides integrated solutions to support businesses at every stage of their growth.',
+      'Through its specialized brands, the company aims to simplify business operations, strengthen organizational capabilities, and transform business potential into measurable performance.',
+    ],
+    gallery: [
+      {
+        src: '/assets/aistudio/360.jpg_1aa42490.jpeg',
+        alt: '360 Management corporate presentation plaque',
+        caption: '360 Management — Solutions Beyond Boundaries',
+        focalPointClass: 'object-center',
+      },
+    ],
+    relatedSlugs: [
+      'rewave-studio-goldsmiths-bcas-campus-partnership',
+      'nexcen-expands-digital-solutions-three-industries',
+    ],
+  },
+  {
+    id: 'news-rewave-goldsmiths-bcas',
+    slug: 'rewave-studio-goldsmiths-bcas-campus-partnership',
+    title: "Rewave Studio Covers Goldsmiths' New Partnership Signing with BCAS Campus",
+    category: 'Event Coverage',
+    divisionName: 'Rewave Studio',
+    brandId: 'rewave-studio',
+    publishedAt: '2026-08-27',
+    publishedLabel: '2026 August 27',
+    readTime: '3 min read',
+    isSampleEntry: false,
+    coverImage: {
+      src: '/assets/aistudio/REWAVE_-_1.jpg_2f32e0ec.jpeg',
+      alt: 'BCAS Campus and Goldsmiths University of London official partnership signing ceremony covered by Rewave Studio',
+      focalPointClass: 'object-center',
+    },
+    subtitle: 'Capturing a New Milestone in Education Through Professional Event Coverage.',
+    shortIntro:
+      'Rewave Studio had the opportunity to cover the official partnership signing ceremony between Goldsmiths and BCAS Campus, marking an important milestone in their educational collaboration.',
+    content: [
+      'Capturing a New Milestone in Education Through Professional Event Coverage.',
+      'Rewave Studio had the opportunity to cover the official partnership signing ceremony between Goldsmiths and BCAS Campus, marking an important milestone in their educational collaboration.',
+      'Through professional event photography and videography, Rewave Studio captured the key moments, highlights, and atmosphere of this significant occasion, documenting the beginning of a new partnership.',
+      "This project highlights Rewave Studio's expertise in corporate event coverage and its commitment to capturing important business milestones through creative visual storytelling.",
+      'Suggested image caption: Capturing the moments of a new partnership between Goldsmiths and BCAS Campus.',
+    ],
+    gallery: [
+      {
+        src: '/assets/aistudio/REWAVE_-_1.jpg_2f32e0ec.jpeg',
+        alt: 'Goldsmiths University of London and BCAS Campus panel discussion and signing ceremony',
+        caption: 'Capturing the moments of a new partnership between Goldsmiths and BCAS Campus.',
+        focalPointClass: 'object-center',
+      },
+    ],
+    relatedSlugs: [
+      'rewave-studio-collaborates-with-foxita-2025-brand-launch',
+      'one-company-four-integrated-management-solutions',
+    ],
+  },
+  {
+    id: 'news-nexcen-three-industries',
+    slug: 'nexcen-expands-digital-solutions-three-industries',
+    title: 'Nexcen Expands Its Digital Solutions Across Three Leading Industries in Sri Lanka',
+    category: 'Digital Innovation',
+    divisionName: 'NEXCEN',
+    brandId: 'nexcen',
+    publishedAt: '2026-07-09',
+    publishedLabel: '2026 July 09',
+    readTime: '3 min read',
+    isSampleEntry: false,
+    coverImage: {
+      src: '/assets/aistudio/NEXCEN_959f4c02.png',
+      alt: 'NEXCEN Build Beyond Limits digital growth and enterprise systems across Sri Lanka',
+      focalPointClass: 'object-center',
+    },
+    subtitle: 'Delivering ERP Systems and Website Solutions for Diverse Business Sectors.',
+    shortIntro:
+      'NEXCEN continues to expand its digital capabilities by supporting businesses across three distinct industries in Sri Lanka through ERP system development and professional website solutions.',
+    content: [
+      'Delivering ERP Systems and Website Solutions for Diverse Business Sectors.',
+      'Nexcen continues to expand its digital capabilities by supporting businesses across three distinct industries in Sri Lanka through ERP system development and professional website solutions.',
+    ],
+    highlightsHeading: 'The company has worked with:',
+    keyHighlights: [
+      'Advanties – Logistics Industry: Supporting business operations through digital and ERP solutions.',
+      'CASMURA – Interior and Exterior Solutions: Developing digital platforms to strengthen its online presence and business operations.',
+      'AKRICH – Management Services: Supporting the brand through website development and digital business solutions.',
+    ],
+    closingNote:
+      "These projects demonstrate Nexcen's ability to understand different industry requirements and develop technology-driven solutions that improve operational efficiency, digital visibility, and business performance.",
+    gallery: [
+      {
+        src: '/assets/aistudio/NEXCEN_959f4c02.png',
+        alt: 'NEXCEN digital expansion across Sri Lankan industries',
+        caption: 'Delivering ERP Systems and Website Solutions for Diverse Business Sectors.',
+        focalPointClass: 'object-center',
+      },
+    ],
+    relatedSlugs: [
+      'bizfin-corporate-expands-services-beyond-accounting',
+      'one-company-four-integrated-management-solutions',
+    ],
+  },
+  {
+    id: 'news-bizfin-service-expansion',
+    slug: 'bizfin-corporate-expands-services-beyond-accounting',
+    title: 'BizFin Corporate Expands Its Services Beyond Accounting and Finance',
+    category: 'Service Expansion',
+    divisionName: 'BizFin Corporate',
+    brandId: 'bizfin-corporate',
+    publishedAt: '2026-04-07',
+    publishedLabel: '2026 April 07',
+    readTime: '3 min read',
+    isSampleEntry: false,
+    coverImage: {
+      src: '/assets/aistudio/BizFin_00b5df6c.png',
+      alt: 'BizFin Corporate Expands Its Services Beyond Accounting and Finance',
+      focalPointClass: 'object-center',
+    },
+    subtitle:
+      'Introducing More Business Support Solutions to Empower Entrepreneurs and Organizations.',
+    shortIntro:
+      'BizFin Corporate is expanding its service portfolio to provide businesses with a wider range of professional corporate support solutions.',
+    content: [
+      'Introducing More Business Support Solutions to Empower Entrepreneurs and Organizations.',
+      'BizFin Corporate is expanding its service portfolio to provide businesses with a wider range of professional corporate support solutions.',
+      'Initially focused on accounting and finance services, BizFin Corporate now offers additional services designed to simplify business establishment, compliance, and administration.',
+    ],
+    highlightsHeading: 'The expanded service portfolio includes:',
+    keyHighlights: [
+      'Accounting and Financial Management.',
+      'Business Registration Services.',
+      'Brand and Trademark Registration Services.',
+      'EPF and ETF Services.',
+    ],
+    closingNote:
+      "This expansion reflects BizFin Corporate's commitment to becoming a comprehensive business support partner, helping entrepreneurs, startups, and established organizations manage essential corporate requirements under one roof.",
+    gallery: [
+      {
+        src: '/assets/aistudio/BizFin_00b5df6c.png',
+        alt: 'BizFin Corporate expanded corporate support portfolio',
+        caption: 'Comprehensive business establishment, compliance, and financial management.',
+        focalPointClass: 'object-center',
+      },
+    ],
+    relatedSlugs: [
+      'nexcen-expands-digital-solutions-three-industries',
+      'one-company-four-integrated-management-solutions',
+    ],
+  },
+  {
+    id: 'news-rewave-foxita-collaboration',
+    slug: 'rewave-studio-collaborates-with-foxita-2025-brand-launch',
+    title: 'Rewave Studio Collaborates with Foxita for Its 2025 Brand Launch',
+    category: 'Brand Collaboration',
+    divisionName: 'Rewave Studio',
+    brandId: 'rewave-studio',
+    publishedAt: '2025-10-29',
+    publishedLabel: '2025 October 29',
+    readTime: '3 min read',
+    isSampleEntry: false,
+    coverImage: {
+      src: '/assets/aistudio/REWAVE_-_2_8d88ca18.png',
+      alt: 'Foxita apparel brand launch campaign produced by Rewave Studio',
+      focalPointClass: 'object-[center_20%]',
+    },
+    subtitle: 'Bringing a New Fashion Identity to Life Through Creative Visual Storytelling.',
+    shortIntro:
+      'Rewave Studio collaborated with the emerging clothing brand Foxita in 2025 to support its brand introduction through creative promotional reel production.',
+    content: [
+      'Bringing a New Fashion Identity to Life Through Creative Visual Storytelling.',
+      'Rewave Studio collaborated with the emerging clothing brand Foxita in 2025 to support its brand introduction through creative promotional reel production.',
+      'Foxita, a clothing manufacturer specialising in modern fashion and sportswear, partnered with Rewave Studio to create engaging visual content that captures its brand identity, fashion collections, and unique style.',
+      "Through creative direction, professional video production, and dynamic storytelling, Rewave Studio helped bring Foxita's brand vision to life, creating an exciting introduction to the market.",
+      "This collaboration reflects Rewave Studio's commitment to helping businesses build strong brand identities through impactful creative marketing solutions.",
+    ],
+    gallery: [
+      {
+        src: '/assets/aistudio/REWAVE_-_2_8d88ca18.png',
+        alt: 'Foxita brand launch lookbook and promotional visual campaign',
+        caption: 'Foxita 2025 brand launch creative production by Rewave Studio',
+        focalPointClass: 'object-[center_20%]',
+      },
+    ],
+    relatedSlugs: [
+      'rewave-studio-goldsmiths-bcas-campus-partnership',
+      'one-company-four-integrated-management-solutions',
+    ],
+  },
+
+  /* ------------------------------------------------------------------------ */
+  /* ARCHIVAL & MORE NEWS JOURNAL DISPATCHES                                  */
+  /* ------------------------------------------------------------------------ */
   {
     id: 'news-ecosystem-architecture',
     slug: 'integrated-brand-ecosystem',
@@ -51,8 +276,8 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
     category: 'Corporate Structure',
     divisionName: '360 Management',
     brandId: '360',
-    publishedAt: '2026-01-01',
-    publishedLabel: 'Official Group Briefing',
+    publishedAt: '2025-09-18',
+    publishedLabel: '2025 September 18',
     readTime: '3 min read',
     isSampleEntry: false,
     coverImage: {
@@ -79,12 +304,6 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
         caption: 'Unified corporate group architecture and executive environment',
         focalPointClass: 'object-center',
       },
-      {
-        src: '/assets/images/bizfin-corporate-finance.jpg',
-        alt: 'Senior corporate leadership team reviewing governance documentation in boardroom',
-        caption: 'Cross-functional corporate oversight and reporting alignment',
-        focalPointClass: 'object-[center_30%]',
-      },
     ],
     relatedSlugs: [
       'aligning-technology-and-financial-governance',
@@ -98,8 +317,8 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
     category: 'Technology & Transformation',
     divisionName: 'NEXCEN · BizFin Corporate',
     brandId: 'nexcen',
-    publishedAt: '2026-01-02',
-    publishedLabel: 'Advisory Briefing',
+    publishedAt: '2025-08-14',
+    publishedLabel: '2025 August 14',
     readTime: '3 min read',
     isSampleEntry: false,
     coverImage: {
@@ -126,12 +345,6 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
         caption: 'NEXCEN digital infrastructure & systems architecture workspace',
         focalPointClass: 'object-center',
       },
-      {
-        src: '/assets/images/nexcen-digital-solutions.jpg',
-        alt: 'Engineering team collaborating around dual monitors with dark analytics UI',
-        caption: 'Enterprise engineering collaboration & workflow integration',
-        focalPointClass: 'object-[center_35%]',
-      },
     ],
     relatedSlugs: [
       'integrated-brand-ecosystem',
@@ -145,8 +358,8 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
     category: 'Operational Methodology',
     divisionName: '360 Management',
     brandId: '360',
-    publishedAt: '2026-01-03',
-    publishedLabel: 'Methodology Briefing',
+    publishedAt: '2025-07-10',
+    publishedLabel: '2025 July 10',
     readTime: '3 min read',
     isSampleEntry: false,
     coverImage: {
@@ -173,12 +386,6 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
         caption: 'Structured discovery and execution workspace',
         focalPointClass: 'object-[center_35%]',
       },
-      {
-        src: '/assets/images/bizfin-corporate-finance.jpg',
-        alt: 'Executive review meeting assessing operational performance reports',
-        caption: 'Ongoing governance and performance review',
-        focalPointClass: 'object-[center_30%]',
-      },
     ],
     relatedSlugs: [
       'integrated-brand-ecosystem',
@@ -192,8 +399,8 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
     category: 'Creative Media & Branding',
     divisionName: 'Rewave Studio',
     brandId: 'rewave-studio',
-    publishedAt: '2026-01-04',
-    publishedLabel: 'Division Briefing',
+    publishedAt: '2025-06-05',
+    publishedLabel: '2025 June 05',
     readTime: '3 min read',
     isSampleEntry: false,
     coverImage: {
@@ -220,12 +427,6 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
         caption: 'Brand identity curation & visual direction suite',
         focalPointClass: 'object-center',
       },
-      {
-        src: '/assets/images/rewave-studio-creative.jpg',
-        alt: 'Creative director working at cinema color-grading workstation with red key light',
-        caption: 'Commercial video post-production and color grading studio',
-        focalPointClass: 'object-[center_35%]',
-      },
     ],
     relatedSlugs: [
       'talent-acquisition-and-workforce-governance',
@@ -239,8 +440,8 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
     category: 'Recruitment & HR',
     divisionName: 'Hire Now Lanka',
     brandId: 'hire-now-lanka',
-    publishedAt: '2026-01-05',
-    publishedLabel: 'Division Briefing',
+    publishedAt: '2025-05-01',
+    publishedLabel: '2025 May 01',
     readTime: '3 min read',
     isSampleEntry: false,
     coverImage: {
@@ -266,12 +467,6 @@ export const DEFAULT_JOURNAL_ARTICLES: JournalArticle[] = [
         alt: 'Leadership team conducting candidate assessment in architectural glass room',
         caption: 'Executive talent acquisition and structured assessment',
         focalPointClass: 'object-[center_30%]',
-      },
-      {
-        src: '/assets/images/banner-360-leadership.jpg',
-        alt: 'Executive leadership team collaborating on workforce readiness and organizational governance',
-        caption: 'Cross-division workforce readiness and leadership alignment',
-        focalPointClass: 'object-center',
       },
     ],
     relatedSlugs: [

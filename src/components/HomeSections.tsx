@@ -764,12 +764,19 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
     <AutoFitLogo
       src={safeLogo}
       alt={client.name}
-      className="h-10 w-[136px]"
+      className="w-[144px] sm:w-[156px] h-[58px] sm:h-[64px]"
+      opticalBox={{
+        targetArea: 4300,
+        minW: 54,
+        maxW: 146,
+        minH: 34,
+        maxH: 58,
+      }}
     />
   ) : (
-    <>
+    <div className="w-[144px] sm:w-[156px] h-[58px] sm:h-[64px] flex flex-col items-center justify-center text-center">
       <span
-        className="font-display text-[15px] font-extrabold tracking-wider leading-tight whitespace-nowrap"
+        className="font-display text-[14.5px] sm:text-[15.5px] font-extrabold tracking-wider leading-tight whitespace-nowrap"
         style={{ color: client.accentColor }}
       >
         {client.name}
@@ -779,8 +786,11 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
           {client.subtitle}
         </span>
       )}
-    </>
+    </div>
   );
+
+  const wrapperClasses =
+    'group/logo relative flex flex-col items-center justify-center shrink-0 w-[158px] sm:w-[174px] h-[72px] sm:h-[80px] rounded-xl px-2.5 transition-all duration-300 ease-out opacity-85 group-hover/marquee:opacity-55 hover:!opacity-100 hover:scale-[1.16] hover:-translate-y-0.5 hover:z-20 hover:bg-white hover:shadow-[0_14px_30px_-8px_rgba(229,27,50,0.2)] select-none';
 
   if (safeWeb) {
     return (
@@ -788,7 +798,8 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
         href={safeWeb}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex flex-col items-center justify-center shrink-0 min-w-[132px] sm:min-w-[152px] py-2 px-3 opacity-85 hover:opacity-100 hover:scale-105 transition-all duration-300 select-none"
+        aria-label={client.name}
+        className={wrapperClasses}
       >
         {inner}
       </a>
@@ -796,7 +807,7 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center shrink-0 min-w-[132px] sm:min-w-[152px] py-2 px-3 opacity-85 hover:opacity-100 hover:scale-105 transition-all duration-300 cursor-default select-none">
+    <div className={`${wrapperClasses} cursor-default`}>
       {inner}
     </div>
   );
@@ -812,7 +823,7 @@ export const ClientsSection: React.FC = () => {
       id="clients"
       className="bg-white text-[#161616] py-[76px] px-[5.5%] text-center overflow-hidden"
     >
-      <div className="max-w-[1100px] mx-auto">
+      <div className="max-w-[1140px] mx-auto">
         <div className="flex items-center justify-center gap-4">
           <motion.span
             initial={prefersReduced ? false : { scaleX: 0 }}
@@ -843,27 +854,27 @@ export const ClientsSection: React.FC = () => {
         </div>
 
         <div
-          className="clients-marquee-viewport relative mt-10 overflow-hidden"
+          className="clients-marquee-viewport group/marquee relative mt-8 overflow-hidden py-4"
           aria-label="Our Clients showcase"
         >
           <div
-            className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-white to-transparent z-10"
+            className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-white to-transparent z-30"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-white to-transparent z-10"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-white to-transparent z-30"
             aria-hidden="true"
           />
 
-          <div className="clients-marquee-track items-center py-2">
-            <div className="clients-marquee-group flex items-center shrink-0 gap-8 sm:gap-12 pr-8 sm:pr-12">
+          <div className="clients-marquee-track items-center py-3">
+            <div className="clients-marquee-group flex items-center shrink-0 gap-5 sm:gap-9 pr-5 sm:pr-9">
               {clients.map((client) => (
                 <ClientMarqueeItem key={client.id} client={client} />
               ))}
             </div>
 
             <div
-              className="clients-marquee-duplicate flex items-center shrink-0 gap-8 sm:gap-12 pr-8 sm:pr-12"
+              className="clients-marquee-duplicate flex items-center shrink-0 gap-5 sm:gap-9 pr-5 sm:pr-9"
               aria-hidden="true"
             >
               {clients.map((client) => (
@@ -922,7 +933,7 @@ export const FeedbacksSection: React.FC = () => {
           />
         </div>
 
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-7">
+        <div className="mt-16 sm:mt-20 grid grid-cols-1 md:grid-cols-3 gap-16 md:gap-7">
           {feedbacks.map((item, idx) => {
             const safeAvatar = sanitizeSafeUrl(item.avatarUrl);
             return (
@@ -944,18 +955,19 @@ export const FeedbacksSection: React.FC = () => {
                   glowColor="rgba(229, 27, 50, 0.34)"
                   className="w-full rounded-[23px]"
                 >
-                  <article className="group relative w-full h-full min-h-[250px] pt-11 pb-9 px-6 bg-white text-[#222222] rounded-[23px] shadow-[0_15px_30px_rgba(0,0,0,0.28)] flex flex-col justify-between">
-                    <div className="absolute -top-[30px] left-1/2 -translate-x-1/2 w-[60px] h-[60px] rounded-full border-4 border-white bg-gradient-to-br from-[#1c3558] to-[#35050d] shadow-md flex items-center justify-center text-white font-display text-sm font-bold overflow-hidden transition-transform duration-300 group-hover:scale-105">
+                  <article className="group relative w-full h-full min-h-[260px] pt-14 sm:pt-16 pb-9 px-6 bg-white text-[#222222] rounded-[23px] shadow-[0_15px_30px_rgba(0,0,0,0.28)] flex flex-col justify-between">
+                    <div className="absolute -top-[42px] sm:-top-[46px] left-1/2 -translate-x-1/2 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-full border-4 border-white bg-gradient-to-br from-[#1c3558] to-[#35050d] shadow-[0_10px_24px_rgba(0,0,0,0.28)] flex items-center justify-center text-white font-display text-base font-bold overflow-hidden transition-transform duration-300 group-hover:scale-105">
                       {safeAvatar ? (
                         <img
                           src={safeAvatar}
                           alt={item.author}
                           loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top"
                         />
                       ) : (
-                        <User className="w-6 h-6 text-white/90" aria-hidden="true" />
+                        <User className="w-8 h-8 text-white/90" aria-hidden="true" />
                       )}
                     </div>
 

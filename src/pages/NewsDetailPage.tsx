@@ -62,7 +62,7 @@ export const NewsDetailPage: React.FC = () => {
   }, [publishedArticles, article]);
 
   if (!article && isLoaded) {
-    return <Navigate to="/site/news" replace />;
+    return <Navigate to="/news" replace />;
   }
 
   if (!article) {
@@ -208,7 +208,7 @@ export const NewsDetailPage: React.FC = () => {
               className="rounded-2xl bg-[#F5F5F5] border border-neutral-200 p-7 sm:p-8 space-y-4"
             >
               <h2 className="font-display text-lg font-bold text-[#111111]">
-                Project &amp; Operational Highlights
+                {article.highlightsHeading || 'Project & Operational Highlights'}
               </h2>
               <ul className="space-y-3">
                 {article.keyHighlights.map((highlight) => (
@@ -221,6 +221,11 @@ export const NewsDetailPage: React.FC = () => {
                   </li>
                 ))}
               </ul>
+              {article.closingNote && (
+                <p className="pt-2 text-sm text-neutral-600 leading-relaxed">
+                  {article.closingNote}
+                </p>
+              )}
             </motion.div>
           )}
 

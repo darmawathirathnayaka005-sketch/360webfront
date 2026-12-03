@@ -14,6 +14,8 @@ import { EASE_CINEMATIC, EASE_HOVER, VIEWPORT_REVEAL } from './MotionPrimitives'
 interface EnquirySectionProps {
   defaultService?: string;
   compact?: boolean;
+  eyebrowOverride?: string;
+  headingOverride?: string;
 }
 
 function resolveRequirementOption(options: string[], service?: string): string {
@@ -49,6 +51,8 @@ function resolveRequirementOption(options: string[], service?: string): string {
 export const EnquirySection: React.FC<EnquirySectionProps> = ({
   defaultService,
   compact = false,
+  eyebrowOverride,
+  headingOverride,
 }) => {
   const { cms } = useCms();
   const prefersReduced = useReducedMotion();
@@ -152,10 +156,10 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
           className="space-y-3"
         >
           <p className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-[#e51b32]">
-            {cfg.eyebrow}
+            {eyebrowOverride || cfg.eyebrow}
           </p>
           <h2 className="font-display text-[28px] sm:text-[36px] lg:text-[43px] font-extrabold leading-[1.12] text-[#161616]">
-            {cfg.heading}
+            {headingOverride || cfg.heading}
           </h2>
         </motion.div>
 

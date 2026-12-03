@@ -1,300 +1,258 @@
-import React, { useMemo } from 'react';
-import { ArrowRight, Compass, Layers, ShieldCheck, UserCheck } from 'lucide-react';
-import { motion } from 'motion/react';
+import React from 'react';
+import { Handshake, Puzzle, Share2, TrendingUp, Trophy } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
-import { PageLink } from '../components/PageLink';
-import { LEADERSHIP_GOVERNANCE, WHY_CHOOSE_PILLARS } from '../data/brands';
-import { BrandLogoMark, BrandWordmark360 } from '../components/BrandMarks';
 import { EnquirySection } from '../components/EnquirySection';
 import {
-  DarkSectionShell,
-  GlassCard,
-  LightCard,
-  SectionHeader,
-  WhiteSectionShell,
-} from '../components/DesignSystem';
+  AnimatedStatValue,
+  EASE_CINEMATIC,
+  EASE_HOVER,
+  VIEWPORT_REVEAL,
+} from '../components/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
-import { sanitizeSafeUrl } from '../utils/cmsHelpers';
+
+const ABOUT_STATS = [
+  { id: 'brands', value: '5', label: 'SPECIALISED BRANDS' },
+  { id: 'clients', value: '50+', label: 'HAPPY CLIENTS' },
+  { id: 'years', value: '3+', label: 'YEARS EXPERIENCE' },
+  { id: 'projects', value: '40+', label: 'PROJECTS DELIVERED' },
+];
+
+const CORE_VALUES = [
+  { id: 'innovation', label: 'Innovation', Icon: Puzzle },
+  { id: 'integrity', label: 'Integrity', Icon: Share2 },
+  { id: 'excellence', label: 'Excellence', Icon: Trophy },
+  { id: 'collaboration', label: 'Collaboration', Icon: Handshake },
+  { id: 'growth', label: 'Growth', Icon: TrendingUp },
+];
 
 export const AboutPage: React.FC = () => {
   const { cms } = useCms();
-
-  const hero = cms.settings.pageHeroes.about;
-  const about = cms.settings.aboutPage;
-  const workflowSteps = cms.settings.workflowSection.steps;
-
-  const activeBrands = useMemo(
-    () =>
-      cms.brands
-        .filter((b) => b.isActive !== false)
-        .sort((a, b) => a.displayOrder - b.displayOrder),
-    [cms.brands]
-  );
-
-  const activeTeam = useMemo(
-    () =>
-      (about.teamMembers || [])
-        .filter((m) => m.isActive !== false)
-        .sort((a, b) => a.displayOrder - b.displayOrder),
-    [about.teamMembers]
-  );
+  const prefersReduced = useReducedMotion();
 
   return (
     <>
       <PageMeta
         title={`About Us | ${cms.settings.company.name}`}
-        description={`Discover ${cms.settings.company.legalName}, our integrated corporate model, vision, governance principles, and specialized brand ecosystem.`}
+        description={`Discover ${cms.settings.company.legalName}, our integrated corporate model, vision, mission, and core values in Kelaniya, Sri Lanka.`}
         canonicalPath="/about"
       />
 
-      {/* DARK HERO HEADER */}
-      <DarkSectionShell
-        variant="burgundy-center"
-        heroBanner={{
-          src: hero.bannerImageUrl || '/assets/images/banner-360-leadership.jpg',
-          alt: hero.bannerImageAlt || '360 Management senior corporate leadership',
-          focalPointClass: hero.focalPointClass || 'object-[72%_35%] md:object-center',
-        }}
-        className="pt-[124px] lg:pt-[140px]"
-      >
-        <div className="space-y-6 max-w-3xl">
-          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#F21F32]">
-            {hero.eyebrow}
-          </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-            {hero.title}
-          </h1>
-          <p className="text-base sm:text-lg text-neutral-300 leading-relaxed">{hero.subtitle}</p>
-        </div>
-      </DarkSectionShell>
+      {/* CLEAN WHITE EDITORIAL PROFILE MATCHING 360 - ABOUT US - UI DESIGN - V1 */}
+      <section className="bg-white text-[#161616] pt-[108px] sm:pt-[132px] pb-14 sm:pb-20 px-4 sm:px-[5.5%]">
+        <div className="max-w-[980px] mx-auto">
+          {/* Headline */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: EASE_CINEMATIC }}
+            className="text-center max-w-[680px] mx-auto"
+          >
+            <h1
+              className="text-[28px] sm:text-[38px] md:text-[42px] font-bold leading-[1.2] tracking-tight text-[#161616]"
+              style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
+            >
+              Bringing Your Vision to Life
+              <br />
+              with <span className="italic font-semibold text-[#e51b32]">Expertise</span> and{' '}
+              <span className="italic font-semibold text-[#e51b32]">Dedication.</span>
+            </h1>
+          </motion.div>
 
-      {/* WHITE SECTION: PHILOSOPHY & GOVERNANCE */}
-      <WhiteSectionShell tint="pure">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          <div className="lg:col-span-5 space-y-5">
-            <BrandWordmark360 tone="dark" size="md" />
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#E51B2A]">
-              {about.modelEyebrow}
-            </p>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-[#111111]">
-              {about.modelTitlePrefix}{' '}
-              <span className="text-[#E51B2A]">{about.modelTitleHighlight}</span>
+          {/* Hero Executive Skyline Photo */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.72, delay: 0.08, ease: EASE_CINEMATIC }}
+            className="mt-7 sm:mt-9 rounded-[16px] sm:rounded-[20px] overflow-hidden shadow-[0_22px_54px_-16px_rgba(0,0,0,0.28)] bg-[#111111] aspect-[16/9.4]"
+          >
+            <img
+              src="/assets/aistudio/future-visions-business-technology-concept.jpg_c7a93b23.jpeg"
+              alt="360 Management executive overlooking modern metropolitan skyline"
+              fetchPriority="high"
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+          </motion.div>
+
+          {/* Red Stats Bar */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_REVEAL}
+            transition={{ duration: 0.65, ease: EASE_CINEMATIC }}
+            className="max-w-[780px] mx-auto mt-7 sm:mt-8 bg-[#e51b32] text-white rounded-[10px] py-4 sm:py-5 px-3 sm:px-4 grid grid-cols-2 sm:grid-cols-4 gap-y-4 text-center shadow-[0_14px_34px_-8px_rgba(229,27,50,0.45)]"
+          >
+            {ABOUT_STATS.map((stat, idx) => (
+              <div
+                key={stat.id}
+                className={`flex flex-col items-center justify-center gap-1 px-3 ${
+                  idx < ABOUT_STATS.length - 1 ? 'sm:border-r sm:border-white/55' : ''
+                } ${idx % 2 === 0 ? 'border-r border-white/35 sm:border-r' : ''}`}
+              >
+                <b className="font-display text-[26px] sm:text-[32px] font-extrabold leading-none tabular-nums">
+                  <AnimatedStatValue value={stat.value} durationMs={780 + idx * 90} />
+                </b>
+                <small className="font-display text-[9px] sm:text-[9.5px] font-bold tracking-[0.08em] uppercase text-white/95">
+                  {stat.label}
+                </small>
+              </div>
+            ))}
+          </motion.div>
+
+          {/* Our Journey */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_REVEAL}
+            transition={{ duration: 0.65, ease: EASE_CINEMATIC }}
+            className="mt-12 sm:mt-14 max-w-[820px] mx-auto text-center space-y-4"
+          >
+            <h2
+              className="text-[24px] sm:text-[28px] font-bold text-[#161616]"
+              style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
+            >
+              Our <span className="text-[#e51b32]">Journey</span>
             </h2>
-            <p className="text-base text-neutral-600 leading-relaxed">{about.modelDescription}</p>
-          </div>
 
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
-              <LightCard className="h-full p-6 space-y-3">
-                <Compass className="w-6 h-6 text-[#E51B2A]" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-[#111111]">
-                  {about.purposeTitle}
-                </h3>
-                <p className="text-sm text-neutral-600 leading-relaxed">{about.purposeBody}</p>
-              </LightCard>
-            </motion.div>
+            <div className="space-y-4 text-[13.5px] sm:text-[14.5px] leading-[1.72] text-[#2c2c30]">
+              <p>
+                360 Management (Pvt) Ltd was established with a vision to simplify business
+                management by bringing essential business solutions together under one corporate
+                identity. We believe that every successful business needs more than just a great
+                product or service. It requires effective marketing, efficient administration, strong
+                financial management, and the right people to drive its success.
+              </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.06 }}
-            >
-              <LightCard className="h-full p-6 space-y-3">
-                <Layers className="w-6 h-6 text-[#E51B2A]" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-[#111111]">
-                  {about.structureTitle}
-                </h3>
-                <p className="text-sm text-neutral-600 leading-relaxed">{about.structureBody}</p>
-              </LightCard>
-            </motion.div>
+              <p>
+                With this vision, 360 Management developed a portfolio of four specialised brands:{' '}
+                <strong className="font-bold text-[#161616]">
+                  Rewave Studio, Nexcen, BizFin Corporate, and Hire Now Lanka
+                </strong>
+                , each focusing on a key area of business management.
+              </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.12 }}
-            >
-              <LightCard className="h-full p-6 space-y-3">
-                <ShieldCheck className="w-6 h-6 text-[#E51B2A]" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-[#111111]">
-                  {about.standardTitle}
-                </h3>
-                <p className="text-sm text-neutral-600 leading-relaxed">{about.standardBody}</p>
-              </LightCard>
-            </motion.div>
-          </div>
-        </div>
-      </WhiteSectionShell>
+              <p>
+                What started as a vision to deliver integrated business solutions has grown into a
+                business ecosystem covering Marketing, Digital &amp; Administrative Solutions,
+                Accounting &amp; Finance, and Human Resource Management.
+              </p>
 
-      {/* DARK SECTION: GROUP CAPABILITIES & WORKFLOW */}
-      <DarkSectionShell variant="burgundy-left">
-        <div className="space-y-14">
-          <div>
-            <SectionHeader
-              eyebrow="Group Capabilities"
-              title="How Our Group Creates Value"
-              tone="dark"
-            />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
-              {WHY_CHOOSE_PILLARS.map((pillar) => (
-                <GlassCard key={pillar.id} className="p-7 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#F21F32]">
-                    {pillar.subtitle}
-                  </p>
-                  <h3 className="font-display text-xl font-bold text-white">{pillar.title}</h3>
-                  <p className="text-sm text-neutral-300 leading-relaxed">{pillar.description}</p>
-                </GlassCard>
-              ))}
+              <p>
+                Through Rewave Studio, we help businesses build strong identities and connect with
+                their audiences through creative marketing. Nexcen delivers digital and
+                administrative solutions that support smarter business operations. BizFin Corporate
+                provides professional accounting, financial, and corporate registration services,
+                while Hire Now Lanka focuses on connecting businesses with the right talent and
+                human resource solutions.
+              </p>
+
+              <p>
+                Today, 360 Management continues to move forward with a commitment to innovation,
+                collaboration, and business excellence. By bringing these four essential management
+                functions together, we aim to become a trusted partner for businesses seeking
+                sustainable growth and long-term success.
+              </p>
+
+              <p className="font-bold text-[#161616] pt-1">
+                Our journey is not just about building brands; it is about building stronger
+                businesses and creating a future full of possibilities.
+              </p>
             </div>
-          </div>
+          </motion.div>
 
-          <GlassCard className="p-8 lg:p-10 hover:translate-y-0">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#F21F32]">
-                  Delivery Discipline
-                </p>
-                <h3 className="font-display text-2xl font-bold text-white mt-1">
-                  {workflowSteps.map((s) => s.title).join(' → ')}
-                </h3>
-              </div>
-              <PageLink
-                to="/brands"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-[#F21F32] transition-colors"
+          {/* Our Vision & Our Mission */}
+          <div className="mt-12 sm:mt-14 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <motion.article
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.55, ease: EASE_CINEMATIC }}
+              whileHover={prefersReduced ? undefined : { y: -4 }}
+              className="rounded-[12px] bg-[#e51b32] text-white px-7 py-8 sm:px-9 sm:py-9 text-center shadow-[0_16px_38px_-12px_rgba(229,27,50,0.45)] flex flex-col justify-center"
+            >
+              <h3
+                className="text-[20px] sm:text-[22px] font-bold mb-3"
+                style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
               >
-                <span>Explore Our Brands</span>
-                <ArrowRight className="w-4 h-4" />
-              </PageLink>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {workflowSteps.map((stage) => (
-                <div key={stage.id} className="space-y-2 border-t border-white/15 pt-4">
-                  <span className="font-mono text-xs text-[#F21F32]">{stage.step}</span>
-                  <h4 className="font-display text-lg font-bold text-white">{stage.title}</h4>
-                  <p className="text-xs text-neutral-300 leading-relaxed">{stage.description}</p>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
-        </div>
-      </DarkSectionShell>
+                Our Vision
+              </h3>
+              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95">
+                To become a leading integrated business solutions provider, empowering organisations
+                to achieve sustainable growth, operational excellence, and long-term success through
+                innovation and strategic collaboration.
+              </p>
+            </motion.article>
 
-      {/* WHITE SECTION: OPERATING ECOSYSTEM & LEADERSHIP GOVERNANCE */}
-      <WhiteSectionShell tint="pure">
-        <div className="space-y-16">
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-              <SectionHeader
-                eyebrow="Our Core Brands"
-                title="Our Operating Ecosystem"
-                tone="light"
-              />
-              <PageLink
-                to="/brands"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#E51B2A] hover:text-[#111111] transition-colors"
-              >
-                <span>Explore Ecosystem Directory</span>
-                <ArrowRight className="w-4 h-4" />
-              </PageLink>
-            </div>
-
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 ${
-                activeBrands.length === 4 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
-              } gap-5`}
+            <motion.article
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.55, delay: 0.08, ease: EASE_CINEMATIC }}
+              whileHover={prefersReduced ? undefined : { y: -4 }}
+              className="rounded-[12px] bg-[#e51b32] text-white px-7 py-8 sm:px-9 sm:py-9 text-center shadow-[0_16px_38px_-12px_rgba(229,27,50,0.45)] flex flex-col justify-center"
             >
-              {activeBrands.map((brand) => (
-                <PageLink key={brand.id} to={`/brands/${brand.slug}`} className="group">
-                  <LightCard className="p-5 flex items-center gap-4 group-hover:border-[#E51B2A]/50">
-                    <div className="w-12 h-12 rounded-xl bg-[#111111] flex items-center justify-center shrink-0 p-1.5">
-                      <BrandLogoMark
-                        brandId={brand.id}
-                        customLightUrl={brand.logoLightUrl}
-                        customDarkUrl={brand.logoDarkUrl}
-                        altName={brand.name}
-                        className="w-full h-full"
-                        tone="light"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold text-[#111111] group-hover:text-[#E51B2A] transition-colors">
-                        {brand.name}
-                      </h3>
-                      <p className="text-xs text-neutral-500 truncate">{brand.shortCategory}</p>
-                    </div>
-                  </LightCard>
-                </PageLink>
-              ))}
-            </div>
+              <h3
+                className="text-[20px] sm:text-[22px] font-bold mb-3"
+                style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
+              >
+                Our Mission
+              </h3>
+              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95">
+                To deliver comprehensive, innovative, and reliable business management solutions
+                through our specialised brands, supporting organisations in strengthening their
+                marketing, digital operations, financial management, and human resource capabilities
+                while creating lasting value for our clients and stakeholders.
+              </p>
+            </motion.article>
           </div>
 
-          <div className="pt-8 border-t border-neutral-200 space-y-8">
-            <SectionHeader
-              eyebrow="Executive Governance"
-              title="Leadership Framework"
-              description="Structured executive leadership aligning governance, operations, and specialized brand delivery."
-              tone="light"
-            />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {LEADERSHIP_GOVERNANCE.map((item) => (
-                <LightCard key={item.id} className="p-6 bg-[#F5F5F5]/60 space-y-2">
-                  <span className="font-mono text-xs text-[#E51B2A]">{item.code}</span>
-                  <h3 className="font-display text-lg font-bold text-[#111111]">{item.title}</h3>
-                  <p className="text-xs font-semibold text-[#E51B2A]">{item.roleScope}</p>
-                  <p className="text-sm text-neutral-600 leading-relaxed">{item.description}</p>
-                </LightCard>
+          {/* Core Values */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_REVEAL}
+            transition={{ duration: 0.6, ease: EASE_CINEMATIC }}
+            className="mt-14 sm:mt-16 text-center"
+          >
+            <h2
+              className="text-[24px] sm:text-[28px] font-bold text-[#161616]"
+              style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
+            >
+              Core <span className="text-[#e51b32]">Values</span>
+            </h2>
+
+            <div className="mt-8 flex flex-wrap items-start justify-center gap-6 sm:gap-10 md:gap-12">
+              {CORE_VALUES.map(({ id, label, Icon }, idx) => (
+                <motion.div
+                  key={id}
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.92 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE_HOVER }}
+                  whileHover={prefersReduced ? undefined : { y: -4, scale: 1.04 }}
+                  className="group flex flex-col items-center gap-3 w-[96px] sm:w-[112px]"
+                >
+                  <span className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] rounded-full bg-[#e51b32] text-white flex items-center justify-center shadow-[0_12px_28px_-8px_rgba(229,27,50,0.5)] group-hover:bg-[#cc1428] transition-colors duration-250">
+                    <Icon className="w-8 h-8 sm:w-9 sm:h-9 stroke-[1.75]" aria-hidden="true" />
+                  </span>
+                  <span className="text-[13px] sm:text-[14px] font-medium text-[#161616]">
+                    {label}
+                  </span>
+                </motion.div>
               ))}
             </div>
-
-            {activeTeam.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {activeTeam.map((member) => {
-                  const safePhoto = sanitizeSafeUrl(member.photoUrl);
-                  return (
-                    <div
-                      key={member.id}
-                      className="rounded-2xl border border-neutral-200 bg-[#FAFAFA] p-5 flex items-center gap-4"
-                    >
-                      <div className="w-12 h-12 rounded-xl bg-white border border-neutral-200 flex items-center justify-center shrink-0 overflow-hidden">
-                        {safePhoto ? (
-                          <img
-                            src={safePhoto}
-                            alt={member.fullName}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <UserCheck className="w-5 h-5 text-neutral-400" aria-hidden="true" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#E51B2A] truncate">
-                          {member.division}
-                        </p>
-                        <p className="font-display text-sm font-bold text-[#111111] truncate">
-                          {member.fullName}
-                        </p>
-                        {member.title && (
-                          <p className="text-xs text-neutral-500 truncate">{member.title}</p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          </motion.div>
         </div>
-      </WhiteSectionShell>
+      </section>
 
-      {/* DARK SECTION: CONTACT */}
-      <EnquirySection compact />
+      {/* BOTTOM ENQUIRY SECTION */}
+      <EnquirySection
+        eyebrowOverride="TAKE THE NEXT STEP FORWARD!"
+        headingOverride="Let's Create New Opportunities for Your Business."
+      />
     </>
   );
 };
