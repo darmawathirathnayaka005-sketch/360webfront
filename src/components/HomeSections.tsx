@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -756,7 +756,12 @@ export const WorkflowSection: React.FC = () => {
 /* -------------------------------------------------------------------------- */
 /* SECTION 06 – OUR CLIENTS                                                   */
 /* -------------------------------------------------------------------------- */
-const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
+const ClientMarqueeItem: React.FC<{
+  client: ClientEntity;
+  itemKey: string;
+  isSelected: boolean;
+  onSelect: (key: string) => void;
+}> = ({ client, itemKey, isSelected, onSelect }) => {
   const safeLogo = sanitizeSafeUrl(client.logoUrl);
   const safeWeb = sanitizeSafeUrl(client.websiteUrl);
 
@@ -789,8 +794,23 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
     </div>
   );
 
-  const wrapperClasses =
-    'group/logo relative flex flex-col items-center justify-center shrink-0 w-[158px] sm:w-[174px] h-[72px] sm:h-[80px] rounded-xl px-2.5 transition-all duration-300 ease-out opacity-85 group-hover/marquee:opacity-55 hover:!opacity-100 hover:scale-[1.16] hover:-translate-y-0.5 hover:z-20 hover:bg-white hover:shadow-[0_14px_30px_-8px_rgba(229,27,50,0.2)] select-none';
+  const wrapperClasses = `group/logo relative flex flex-col items-center justify-center shrink-0 w-[158px] sm:w-[174px] h-[72px] sm:h-[80px] rounded-xl px-2.5 transition-all duration-300 ease-out select-none ${
+    isSelected
+      ? '!opacity-100 scale-[1.18] -translate-y-1 z-20 bg-white shadow-[0_14px_30px_-8px_rgba(229,27,50,0.24)]'
+      : 'opacity-85 group-hover/marquee:opacity-55 hover:!opacity-100 hover:scale-[1.16] hover:-translate-y-0.5 hover:z-20 hover:bg-white hover:shadow-[0_14px_30px_-8px_rgba(229,27,50,0.2)]'
+  }`;
+
+  const handleTapClick = (e: React.MouseEvent) => {
+    const isTouchViewport =
+      typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
+    if (safeWeb && (!isTouchViewport || isSelected)) {
+      return;
+    }
+    if (safeWeb && isTouchViewport) {
+      e.preventDefault();
+    }
+    onSelect(itemKey);
+  };
 
   if (safeWeb) {
     return (
@@ -799,6 +819,7 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={client.name}
+        onClick={handleTapClick}
         className={wrapperClasses}
       >
         {inner}
@@ -807,16 +828,35 @@ const ClientMarqueeItem: React.FC<{ client: ClientEntity }> = ({ client }) => {
   }
 
   return (
-    <div className={`${wrapperClasses} cursor-default`}>
+    <button
+      type="button"
+      onClick={handleTapClick}
+      aria-pressed={isSelected}
+      aria-label={client.name}
+      className={`${wrapperClasses} cursor-pointer bg-transparent border-0`}
+    >
       {inner}
-    </div>
+    </button>
   );
 };
 
 export const ClientsSection: React.FC = () => {
   const { cms } = useCms();
   const prefersReduced = useReducedMotion();
+  const [selectedLogoKey, setSelectedLogoKey] = useState<string | null>(null);
   const clients = cms.clients;
+
+  useEffect(() => {
+    if (!selectedLogoKey) return;
+    const timer = window.setTimeout(() => {
+      setSelectedLogoKey(null);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [selectedLogoKey]);
+
+  const handleSelectLogo = (key: string) => {
+    setSelectedLogoKey((prev) => (prev === key ? null : key));
+  };
 
   return (
     <section
@@ -854,7 +894,7 @@ export const ClientsSection: React.FC = () => {
         </div>
 
         <div
-          className="clients-marquee-viewport group/marquee relative mt-8 overflow-hidden py-4"
+          className="clients-marquee-viewport group/marquee relative mt-8 overflow-hidden py-5"
           aria-label="Our Clients showcase"
         >
           <div
@@ -866,20 +906,41 @@ export const ClientsSection: React.FC = () => {
             aria-hidden="true"
           />
 
-          <div className="clients-marquee-track items-center py-3">
+          <div
+            className="clients-marquee-track items-center py-3"
+            style={selectedLogoKey ? { animationPlayState: 'paused' } : undefined}
+          >
             <div className="clients-marquee-group flex items-center shrink-0 gap-5 sm:gap-9 pr-5 sm:pr-9">
-              {clients.map((client) => (
-                <ClientMarqueeItem key={client.id} client={client} />
-              ))}
+              {clients.map((client) => {
+                const key = `primary-${client.id}`;
+                return (
+                  <ClientMarqueeItem
+                    key={key}
+                    itemKey={key}
+                    client={client}
+                    isSelected={selectedLogoKey === key}
+                    onSelect={handleSelectLogo}
+                  />
+                );
+              })}
             </div>
 
             <div
               className="clients-marquee-duplicate flex items-center shrink-0 gap-5 sm:gap-9 pr-5 sm:pr-9"
               aria-hidden="true"
             >
-              {clients.map((client) => (
-                <ClientMarqueeItem key={`${client.id}-dup`} client={client} />
-              ))}
+              {clients.map((client) => {
+                const key = `dup-${client.id}`;
+                return (
+                  <ClientMarqueeItem
+                    key={key}
+                    itemKey={key}
+                    client={client}
+                    isSelected={selectedLogoKey === key}
+                    onSelect={handleSelectLogo}
+                  />
+                );
+              })}
             </div>
           </div>
         </div>
@@ -889,14 +950,14 @@ export const ClientsSection: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* SECTION 07 – FEEDBACKS (SLOW AUTO-SCROLL OPPOSITE TO CLIENT LOGOS)         */
+/* SECTION 07 – FEEDBACKS (SLOW AUTO-SCROLL OPPOSITE + MANUAL SWIPE/DRAG)     */
 /* -------------------------------------------------------------------------- */
 const FeedbackMarqueeCard: React.FC<{
   item: ReturnType<typeof useCms>['cms']['feedbacks'][number];
 }> = ({ item }) => {
   const safeAvatar = sanitizeSafeUrl(item.avatarUrl);
   return (
-    <div className="shrink-0 w-[285px] sm:w-[325px] lg:w-[340px] flex">
+    <div className="shrink-0 w-[285px] sm:w-[325px] lg:w-[340px] flex select-none">
       <TiltGlowCard
         maxTilt={3.5}
         liftY={-4}
@@ -911,6 +972,7 @@ const FeedbackMarqueeCard: React.FC<{
                 alt={item.author}
                 loading="lazy"
                 decoding="async"
+                draggable={false}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-top"
               />
@@ -949,6 +1011,125 @@ export const FeedbacksSection: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const feedbacks = cms.feedbacks;
 
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  const pausedUntilRef = useRef<number>(0);
+  const isHoveredRef = useRef<boolean>(false);
+  const dragStateRef = useRef<{ active: boolean; startX: number; startScrollLeft: number }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    const group = groupRef.current;
+    if (!el || !group || prefersReduced) return;
+
+    const ensureLoopPosition = () => {
+      const half = group.offsetWidth;
+      if (half <= 0) return;
+      if (el.scrollLeft <= 2) {
+        el.scrollLeft += half;
+      } else if (el.scrollLeft >= half * 2 - 2) {
+        el.scrollLeft -= half;
+      }
+    };
+
+    // Start in the middle copy so both left and right manual swiping work immediately
+    const syncMiddle = () => {
+      const half = group.offsetWidth;
+      if (half > 0 && el.scrollLeft < 10) {
+        el.scrollLeft = half;
+      }
+    };
+    syncMiddle();
+    const initTimer = window.setTimeout(syncMiddle, 50);
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let carry = 0;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const isPaused =
+        isHoveredRef.current || dragStateRef.current.active || now < pausedUntilRef.current;
+
+      if (!isPaused) {
+        const half = group.offsetWidth;
+        if (half > 0) {
+          // Reverse direction relative to Client Logos (scrolls visually left-to-right at gentle 22px/s)
+          carry += dt * 22;
+          if (carry >= 1) {
+            const step = Math.floor(carry);
+            carry -= step;
+            el.scrollLeft -= step;
+          }
+          ensureLoopPosition();
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      cancelAnimationFrame(rafId);
+    };
+  }, [feedbacks.length, prefersReduced]);
+
+  const handleScrollWrap = () => {
+    const el = scrollerRef.current;
+    const group = groupRef.current;
+    if (!el || !group) return;
+    const half = group.offsetWidth;
+    if (half <= 0) return;
+    if (el.scrollLeft <= 2) {
+      el.scrollLeft += half;
+    } else if (el.scrollLeft >= half * 2 - 2) {
+      el.scrollLeft -= half;
+    }
+  };
+
+  const pauseBriefly = (ms = 1600) => {
+    pausedUntilRef.current = performance.now() + ms;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') {
+      pauseBriefly(2200);
+      return;
+    }
+    const el = scrollerRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+    };
+    el.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    el.scrollLeft = dragStateRef.current.startScrollLeft - dx;
+    handleScrollWrap();
+  };
+
+  const endDrag = () => {
+    if (dragStateRef.current.active) {
+      dragStateRef.current.active = false;
+      pauseBriefly(1400);
+    }
+  };
+
   return (
     <section
       id="feedbacks"
@@ -986,28 +1167,54 @@ export const FeedbacksSection: React.FC = () => {
           />
         </div>
 
-        {/* Slow Auto-Scrolling Opposite-Direction Marquee (Left -> Right, pauses on hover/touch) */}
-        <div
-          className="feedbacks-marquee-viewport relative mt-6 overflow-hidden pt-[58px] pb-5"
-          aria-label="Client Feedbacks carousel"
-        >
-          <div className="feedbacks-marquee-track items-stretch">
-            <div className="feedbacks-marquee-group flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7">
-              {feedbacks.map((item) => (
-                <FeedbackMarqueeCard key={item.id} item={item} />
-              ))}
-            </div>
-
-            <div
-              className="feedbacks-marquee-duplicate flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7"
-              aria-hidden="true"
-            >
-              {feedbacks.map((item) => (
-                <FeedbackMarqueeCard key={`${item.id}-dup`} item={item} />
-              ))}
+        {/* Slow Auto-Scrolling Opposite-Direction Carousel with Native Touch Swipe & Mouse Drag */}
+        {prefersReduced ? (
+          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-14 md:gap-7">
+            {feedbacks.map((item) => (
+              <FeedbackMarqueeCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <div
+            ref={scrollerRef}
+            onScroll={handleScrollWrap}
+            onMouseEnter={() => {
+              isHoveredRef.current = true;
+            }}
+            onMouseLeave={() => {
+              isHoveredRef.current = false;
+              endDrag();
+            }}
+            onTouchStart={() => pauseBriefly(2400)}
+            onTouchMove={() => pauseBriefly(2400)}
+            onTouchEnd={() => pauseBriefly(1800)}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            style={{ touchAction: 'pan-x pan-y' }}
+            className="relative mt-6 overflow-x-auto no-scrollbar pt-[58px] pb-5 cursor-grab active:cursor-grabbing"
+            aria-label="Client Feedbacks swipeable carousel"
+          >
+            <div className="flex w-max items-stretch">
+              <div ref={groupRef} className="flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7">
+                {feedbacks.map((item) => (
+                  <FeedbackMarqueeCard key={`fb-a-${item.id}`} item={item} />
+                ))}
+              </div>
+              <div className="flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7" aria-hidden="true">
+                {feedbacks.map((item) => (
+                  <FeedbackMarqueeCard key={`fb-b-${item.id}`} item={item} />
+                ))}
+              </div>
+              <div className="flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7" aria-hidden="true">
+                {feedbacks.map((item) => (
+                  <FeedbackMarqueeCard key={`fb-c-${item.id}`} item={item} />
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

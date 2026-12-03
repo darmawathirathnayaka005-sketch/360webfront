@@ -27,9 +27,9 @@ export const Layout: React.FC = () => {
       <main id="main-content" className="flex-1">
         <motion.div
           key={pathname}
-          initial={{ opacity: 0 }}
+          initial={{ opacity: 0.96 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
           <Outlet />
         </motion.div>

@@ -62,7 +62,7 @@ export const NewsPage: React.FC = () => {
           }}
         />
 
-        {/* Featured Editorial Lead Card */}
+        {/* Corporate Hero Overview Card (Non-linked Hero Banner matching 360 News UI Design V1) */}
         {featuredArticle && (
           <div className="relative z-10 max-w-[1040px] mx-auto">
             <motion.div
@@ -70,10 +70,7 @@ export const NewsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: EASE_CINEMATIC }}
             >
-              <PageLink
-                to={`/news/${featuredArticle.slug}`}
-                className="group rounded-[18px] bg-white border border-neutral-200/80 shadow-[0_20px_54px_-14px_rgba(0,0,0,0.28)] hover:border-[#e51b32]/60 p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center transition-all duration-300"
-              >
+              <div className="rounded-[18px] bg-white border border-neutral-200/90 shadow-[0_18px_46px_-14px_rgba(0,0,0,0.2)] p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                 <div className="lg:col-span-6">
                   <div className="rounded-[14px] overflow-hidden bg-neutral-100 aspect-[4/3] lg:aspect-[1.06/1]">
                     <img
@@ -82,7 +79,7 @@ export const NewsPage: React.FC = () => {
                       fetchPriority="high"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
+                      className={`w-full h-full object-cover ${
                         featuredArticle.coverImage.focalPointClass || 'object-center'
                       }`}
                     />
@@ -90,7 +87,7 @@ export const NewsPage: React.FC = () => {
                 </div>
 
                 <div className="lg:col-span-6 flex flex-col justify-center space-y-3 text-left">
-                  <h1 className="font-display text-[22px] sm:text-[26px] lg:text-[28px] font-bold text-[#161616] leading-[1.22] group-hover:text-[#e51b32] transition-colors">
+                  <h1 className="font-display text-[22px] sm:text-[26px] lg:text-[28px] font-bold text-[#161616] leading-[1.22]">
                     {featuredArticle.title}
                   </h1>
 
@@ -122,15 +119,8 @@ export const NewsPage: React.FC = () => {
                         <p key={idx}>{paragraph}</p>
                       ))}
                   </div>
-
-                  <div className="pt-1 flex justify-end">
-                    <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#e51b32] group-hover:translate-x-1 transition-transform">
-                      <span>Read More</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
                 </div>
-              </PageLink>
+              </div>
             </motion.div>
           </div>
         )}
@@ -156,7 +146,7 @@ export const NewsPage: React.FC = () => {
               >
                 <PageLink
                   to={`/news/${article.slug}`}
-                  className="group w-full rounded-[16px] bg-white border border-[#e51b32]/75 p-4 sm:p-5 flex flex-col justify-between shadow-[0_10px_28px_-14px_rgba(0,0,0,0.08)] hover:border-[#e51b32] hover:shadow-[0_18px_38px_-14px_rgba(229,27,50,0.2)] transition-all duration-300 text-left"
+                  className="group w-full rounded-[16px] bg-white border border-neutral-200/90 p-4 sm:p-5 flex flex-col justify-between shadow-[0_10px_28px_-10px_rgba(0,0,0,0.12)] hover:border-neutral-300 hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.18)] transition-all duration-300 text-left"
                 >
                   <div>
                     <div className="rounded-[12px] overflow-hidden bg-neutral-100 aspect-[16/10]">

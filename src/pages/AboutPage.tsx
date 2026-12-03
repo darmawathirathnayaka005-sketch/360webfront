@@ -1,5 +1,4 @@
 import React from 'react';
-import { Handshake, Puzzle, Share2, TrendingUp, Trophy } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
 import { EnquirySection } from '../components/EnquirySection';
@@ -18,12 +17,223 @@ const ABOUT_STATS = [
   { id: 'projects', value: '40+', label: 'PROJECTS DELIVERED' },
 ];
 
+const InnovationAnimatedIcon: React.FC<{ reduced: boolean }> = ({ reduced }) => (
+  <svg viewBox="0 0 64 64" className="w-11 h-11 sm:w-12 sm:h-12" fill="none" aria-hidden="true">
+    {/* Connected 3-piece puzzle foundation */}
+    <path
+      d="M14 17H28V20.5C28 22 29.3 23 30.8 23C32.3 23 33.5 22 33.5 20.5V17H34V31H30.5C29 31 28 32.3 28 33.8C28 35.3 29 36.5 30.5 36.5H34V47H14V35.5H17.5C19 35.5 20 34.3 20 32.8C20 31.3 19 30 17.5 30H14V17Z"
+      fill="white"
+      fillOpacity="0.96"
+    />
+    <path
+      d="M34 33H49V47H34V42.5C35.8 42.5 37 41.2 37 39.7C37 38.2 35.8 37 34 37V33Z"
+      fill="white"
+      fillOpacity="0.96"
+    />
+    {/* Detached top-right kinetic puzzle piece */}
+    <motion.g
+      animate={reduced ? undefined : { x: [0, 3.2, 0], y: [0, -3.2, 0], rotate: [8, 15, 8] }}
+      transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+      style={{ originX: '44px', originY: '21px' }}
+    >
+      <path
+        d="M37 11H49V23.5H45.2C43.7 23.5 42.5 24.7 42.5 26.2C42.5 27.7 43.7 29 45.2 29H49V30H37V23.2C38.5 23.2 39.8 22 39.8 20.5C39.8 19 38.5 17.8 37 17.8V11Z"
+        fill="white"
+      />
+    </motion.g>
+  </svg>
+);
+
+const IntegrityAnimatedIcon: React.FC<{ reduced: boolean }> = ({ reduced }) => (
+  <svg viewBox="0 0 64 64" className="w-11 h-11 sm:w-12 sm:h-12" fill="none" aria-hidden="true">
+    {/* Connecting trust web lines */}
+    <motion.g
+      animate={reduced ? undefined : { opacity: [0.7, 1, 0.7] }}
+      transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+      stroke="white"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+    >
+      <line x1="34" y1="15" x2="18" y2="25" />
+      <line x1="34" y1="15" x2="48" y2="24" />
+      <line x1="18" y1="25" x2="32" y2="33" />
+      <line x1="48" y1="24" x2="32" y2="33" />
+      <line x1="18" y1="25" x2="21" y2="45" />
+      <line x1="21" y1="45" x2="46" y2="45" />
+      <line x1="48" y1="24" x2="46" y2="45" />
+      <line x1="32" y1="33" x2="46" y2="45" />
+    </motion.g>
+    {/* Outer user node circles */}
+    {[
+      { cx: 34, cy: 15, r: 5 },
+      { cx: 18, cy: 25, r: 5 },
+      { cx: 48, cy: 24, r: 4.5 },
+      { cx: 21, cy: 45, r: 4.8 },
+      { cx: 46, cy: 45, r: 4.5 },
+    ].map((node, i) => (
+      <g key={i}>
+        <circle cx={node.cx} cy={node.cy} r={node.r} fill="#e51b32" stroke="white" strokeWidth="2.1" />
+        <circle cx={node.cx} cy={node.cy - 1.2} r={node.r * 0.34} fill="white" />
+        <path
+          d={`M${node.cx - node.r * 0.56} ${node.cy + node.r * 0.62}C${node.cx - node.r * 0.3} ${node.cy + node.r * 0.18} ${node.cx + node.r * 0.3} ${node.cy + node.r * 0.18} ${node.cx + node.r * 0.56} ${node.cy + node.r * 0.62}`}
+          stroke="white"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </g>
+    ))}
+    {/* Central pulsing integrity user badge */}
+    <motion.g
+      animate={reduced ? undefined : { scale: [1, 1.09, 1] }}
+      transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+      style={{ originX: '32px', originY: '33px' }}
+    >
+      <circle cx="32" cy="33" r="6.8" fill="#e51b32" stroke="white" strokeWidth="2.3" />
+      <circle cx="32" cy="31.2" r="2.2" fill="white" />
+      <path
+        d="M27.8 36.8C29 34.8 35 34.8 36.2 36.8"
+        stroke="white"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </motion.g>
+  </svg>
+);
+
+const ExcellenceAnimatedIcon: React.FC<{ reduced: boolean }> = ({ reduced }) => (
+  <svg viewBox="0 0 64 64" className="w-11 h-11 sm:w-12 sm:h-12" fill="none" aria-hidden="true">
+    <motion.g
+      animate={reduced ? undefined : { y: [0, -2.2, 0] }}
+      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      {/* Left & Right Trophy Handles */}
+      <path
+        d="M20 20H14C14 29 17.5 33 22 33.5"
+        stroke="white"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M44 20H50C50 29 46.5 33 42 33.5"
+        stroke="white"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      {/* Solid Classic Goblet Bowl */}
+      <path
+        d="M20 16H44V26C44 33.5 38.6 39 32 39C25.4 39 20 33.5 20 26V16Z"
+        fill="white"
+      />
+      {/* Stem & Pedestal Base */}
+      <rect x="29.5" y="38.5" width="5" height="7" rx="1" fill="white" />
+      <path d="M23 45.5H41L43 50H21L23 45.5Z" fill="white" />
+    </motion.g>
+    {/* Subtle Excellence Star Sparkle */}
+    <motion.path
+      d="M49 12L50.2 14.8L53 16L50.2 17.2L49 20L47.8 17.2L45 16L47.8 14.8L49 12Z"
+      fill="white"
+      animate={reduced ? undefined : { opacity: [0.25, 1, 0.25], scale: [0.85, 1.15, 0.85] }}
+      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+      style={{ originX: '49px', originY: '16px' }}
+    />
+  </svg>
+);
+
+const CollaborationAnimatedIcon: React.FC<{ reduced: boolean }> = ({ reduced }) => (
+  <svg viewBox="0 0 64 64" className="w-11 h-11 sm:w-12 sm:h-12" fill="none" aria-hidden="true">
+    <motion.g
+      animate={reduced ? undefined : { rotate: [-2, 2, -2], y: [0, -1.2, 0] }}
+      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+      style={{ originX: '32px', originY: '32px' }}
+    >
+      {/* Left Sleeve */}
+      <path d="M9 28L16 20L21 25L14 33L9 28Z" fill="white" />
+      {/* Right Sleeve */}
+      <path d="M55 28L48 20L43 25L50 33L55 28Z" fill="white" />
+      {/* Interlocking Hands Body */}
+      <path
+        d="M21 25L27 21C29 19.8 31.4 20.1 33 21.6L36 24.5C37.4 25.8 36.4 28 34.4 28H31.2C30 28 29 28.8 28.6 29.8L27.5 32.5L40 43.2C41.4 44.4 43.5 44.2 44.6 42.8C45.6 41.5 45.4 39.6 44.2 38.5L36.2 31.8"
+        fill="white"
+      />
+      <path
+        d="M43 25L35.5 21.5L31.5 25.2C30.4 26.2 30.6 28 31.9 28.7L42 36.2L49 32L43 25Z"
+        fill="white"
+        fillOpacity="0.92"
+      />
+      {/* Clasped Finger Pill Knuckles at bottom center */}
+      <rect
+        x="21.5"
+        y="32"
+        width="5"
+        height="9"
+        rx="2.5"
+        transform="rotate(42 24 36.5)"
+        fill="white"
+      />
+      <rect
+        x="25.5"
+        y="35"
+        width="5"
+        height="9"
+        rx="2.5"
+        transform="rotate(42 28 39.5)"
+        fill="white"
+      />
+      <rect
+        x="29.5"
+        y="38"
+        width="5"
+        height="8.5"
+        rx="2.5"
+        transform="rotate(42 32 42.2)"
+        fill="white"
+      />
+    </motion.g>
+  </svg>
+);
+
+const GrowthAnimatedIcon: React.FC<{ reduced: boolean }> = ({ reduced }) => (
+  <svg viewBox="0 0 64 64" className="w-11 h-11 sm:w-12 sm:h-12" fill="none" aria-hidden="true">
+    {/* Crisp L-Frame Axis */}
+    <path
+      d="M16 16V46H48"
+      stroke="white"
+      strokeWidth="3.4"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+    />
+    {/* Upward Animated Zig-Zag Trend Arrow */}
+    <motion.g
+      animate={reduced ? undefined : { x: [0, 1.5, 0], y: [0, -1.5, 0] }}
+      transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <motion.path
+        d="M21 38L28.5 30.5L34.5 35.5L45.5 23"
+        stroke="white"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={reduced ? false : { pathLength: 0.7 }}
+        animate={reduced ? undefined : { pathLength: [0.7, 1, 1] }}
+        transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+      />
+      <path
+        d="M39.5 22.8H46V29.3"
+        stroke="white"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </motion.g>
+  </svg>
+);
+
 const CORE_VALUES = [
-  { id: 'innovation', label: 'Innovation', Icon: Puzzle },
-  { id: 'integrity', label: 'Integrity', Icon: Share2 },
-  { id: 'excellence', label: 'Excellence', Icon: Trophy },
-  { id: 'collaboration', label: 'Collaboration', Icon: Handshake },
-  { id: 'growth', label: 'Growth', Icon: TrendingUp },
+  { id: 'innovation', label: 'Innovation', renderIcon: (reduced: boolean) => <InnovationAnimatedIcon reduced={reduced} /> },
+  { id: 'integrity', label: 'Integrity', renderIcon: (reduced: boolean) => <IntegrityAnimatedIcon reduced={reduced} /> },
+  { id: 'excellence', label: 'Excellence', renderIcon: (reduced: boolean) => <ExcellenceAnimatedIcon reduced={reduced} /> },
+  { id: 'collaboration', label: 'Collaboration', renderIcon: (reduced: boolean) => <CollaborationAnimatedIcon reduced={reduced} /> },
+  { id: 'growth', label: 'Growth', renderIcon: (reduced: boolean) => <GrowthAnimatedIcon reduced={reduced} /> },
 ];
 
 export const AboutPage: React.FC = () => {
@@ -209,7 +419,7 @@ export const AboutPage: React.FC = () => {
             </motion.article>
           </div>
 
-          {/* Core Values */}
+          {/* Core Values (Matching Photo 6 Animated Red Circular Emblems) */}
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -224,19 +434,20 @@ export const AboutPage: React.FC = () => {
               Core <span className="text-[#e51b32]">Values</span>
             </h2>
 
-            <div className="mt-8 flex flex-wrap items-start justify-center gap-6 sm:gap-10 md:gap-12">
-              {CORE_VALUES.map(({ id, label, Icon }, idx) => (
+            <div className="mt-9 flex flex-wrap items-start justify-center gap-x-6 gap-y-8 sm:gap-x-10 md:gap-x-12">
+              {CORE_VALUES.map(({ id, label, renderIcon }, idx) => (
                 <motion.div
                   key={id}
-                  initial={prefersReduced ? false : { opacity: 0, scale: 0.92 }}
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={VIEWPORT_REVEAL}
                   transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE_HOVER }}
-                  whileHover={prefersReduced ? undefined : { y: -4, scale: 1.04 }}
-                  className="group flex flex-col items-center gap-3 w-[96px] sm:w-[112px]"
+                  whileHover={prefersReduced ? undefined : { y: -5, scale: 1.05 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+                  className="group flex flex-col items-center gap-3 w-[94px] sm:w-[114px] cursor-pointer"
                 >
-                  <span className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] rounded-full bg-[#e51b32] text-white flex items-center justify-center shadow-[0_12px_28px_-8px_rgba(229,27,50,0.5)] group-hover:bg-[#cc1428] transition-colors duration-250">
-                    <Icon className="w-8 h-8 sm:w-9 sm:h-9 stroke-[1.75]" aria-hidden="true" />
+                  <span className="w-[82px] h-[82px] sm:w-[92px] sm:h-[92px] rounded-full bg-[#e51b32] text-white flex items-center justify-center shadow-[0_14px_30px_-8px_rgba(229,27,50,0.48)] group-hover:bg-[#d1152b] group-hover:shadow-[0_18px_36px_-8px_rgba(229,27,50,0.62)] transition-all duration-300">
+                    {renderIcon(Boolean(prefersReduced))}
                   </span>
                   <span className="text-[13px] sm:text-[14px] font-medium text-[#161616]">
                     {label}

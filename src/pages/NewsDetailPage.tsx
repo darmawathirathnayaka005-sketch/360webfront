@@ -141,7 +141,7 @@ const MoreNewsAutoSlider: React.FC<{ articles: CmsNewsArticle[] }> = ({ articles
               <div key={item.id} className="shrink-0 w-1/2 lg:w-1/3 px-1.5 sm:px-2.5 flex">
                 <PageLink
                   to={`/news/${item.slug}`}
-                  className="group w-full rounded-[14px] sm:rounded-[16px] bg-white border border-[#e51b32]/75 p-2.5 sm:p-4 flex flex-col justify-between shadow-[0_8px_24px_-14px_rgba(0,0,0,0.12)] hover:border-[#e51b32] hover:shadow-[0_14px_32px_-12px_rgba(229,27,50,0.2)] transition-all duration-300 text-left"
+                  className="group w-full rounded-[14px] sm:rounded-[16px] bg-white border border-neutral-200/90 p-2.5 sm:p-4 flex flex-col justify-between shadow-[0_8px_24px_-10px_rgba(0,0,0,0.12)] hover:border-neutral-300 hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.18)] transition-all duration-300 text-left"
                 >
                   <div>
                     <div className="rounded-[10px] sm:rounded-[12px] overflow-hidden bg-neutral-100 aspect-[16/10]">
