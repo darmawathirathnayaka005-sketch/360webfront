@@ -117,6 +117,7 @@ export const BrandLogoMark: React.FC<{
   customLightUrl?: string;
   customDarkUrl?: string;
   altName?: string;
+  align?: 'center' | 'left';
 }> = ({
   brandId,
   className = 'w-12 h-12',
@@ -126,6 +127,7 @@ export const BrandLogoMark: React.FC<{
   customLightUrl,
   customDarkUrl,
   altName,
+  align = 'center',
 }) => {
   const customSrc =
     tone === 'light'
@@ -139,6 +141,7 @@ export const BrandLogoMark: React.FC<{
         src={customSrc}
         alt={`${altName || registryEntry?.brandName || brandId} official logo`}
         className={className}
+        align={align}
       />
     );
   }

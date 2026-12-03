@@ -18,6 +18,7 @@ interface AutoFitLogoProps {
   loading?: 'lazy' | 'eager';
   disableTrim?: boolean;
   opticalBox?: OpticalLogoBox;
+  align?: 'center' | 'left';
 }
 
 function computeOpticalDimensions(
@@ -75,6 +76,7 @@ export const AutoFitLogo: React.FC<AutoFitLogoProps> = ({
   loading = 'lazy',
   disableTrim = false,
   opticalBox,
+  align = 'center',
 }) => {
   const [resolvedSrc, setResolvedSrc] = useState<string>(src);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
@@ -101,9 +103,12 @@ export const AutoFitLogo: React.FC<AutoFitLogoProps> = ({
     return computeOpticalDimensions(naturalSize.w, naturalSize.h, opticalBox);
   }, [opticalBox, naturalSize]);
 
+  const justifyClass = align === 'left' ? 'justify-start' : 'justify-center';
+  const objPosClass = align === 'left' ? 'object-left' : 'object-center';
+
   return (
     <span
-      className={`relative inline-flex items-center justify-center overflow-hidden shrink-0 select-none ${className}`}
+      className={`relative inline-flex items-center ${justifyClass} overflow-hidden shrink-0 select-none ${className}`}
     >
       <img
         src={resolvedSrc}
@@ -125,7 +130,9 @@ export const AutoFitLogo: React.FC<AutoFitLogoProps> = ({
             : undefined
         }
         className={`${
-          opticalSize ? 'object-contain object-center' : 'max-w-full max-h-full w-auto h-auto object-contain object-center'
+          opticalSize
+            ? `object-contain ${objPosClass}`
+            : `max-w-full max-h-full w-auto h-auto object-contain ${objPosClass}`
         } pointer-events-none ${imgClassName}`}
       />
     </span>

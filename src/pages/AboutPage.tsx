@@ -117,7 +117,7 @@ export const AboutPage: React.FC = () => {
               Our <span className="text-[#e51b32]">Journey</span>
             </h2>
 
-            <div className="space-y-4 text-[13.5px] sm:text-[14.5px] leading-[1.72] text-[#2c2c30]">
+            <div className="space-y-4 text-[13.5px] sm:text-[14.5px] leading-[1.72] text-[#2c2c30] text-justify">
               <p>
                 360 Management (Pvt) Ltd was established with a vision to simplify business
                 management by bringing essential business solutions together under one corporate
@@ -156,7 +156,7 @@ export const AboutPage: React.FC = () => {
                 sustainable growth and long-term success.
               </p>
 
-              <p className="font-bold text-[#161616] pt-1">
+              <p className="font-bold text-[#161616] pt-1 text-center">
                 Our journey is not just about building brands; it is about building stronger
                 businesses and creating a future full of possibilities.
               </p>
@@ -179,7 +179,7 @@ export const AboutPage: React.FC = () => {
               >
                 Our Vision
               </h3>
-              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95">
+              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95 text-justify">
                 To become a leading integrated business solutions provider, empowering organisations
                 to achieve sustainable growth, operational excellence, and long-term success through
                 innovation and strategic collaboration.
@@ -200,7 +200,7 @@ export const AboutPage: React.FC = () => {
               >
                 Our Mission
               </h3>
-              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95">
+              <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-white/95 text-justify">
                 To deliver comprehensive, innovative, and reliable business management solutions
                 through our specialised brands, supporting organisations in strengthening their
                 marketing, digital operations, financial management, and human resource capabilities

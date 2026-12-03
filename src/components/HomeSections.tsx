@@ -276,7 +276,7 @@ export const WhoWeAreSection: React.FC = () => {
           >
             {who.headingPrefix} <span className="text-[#e51b32]">{who.headingHighlight}</span>
           </motion.h2>
-          <div className="space-y-3.5 text-[13px] sm:text-[14px] leading-[1.65] text-[#444444]">
+          <div className="space-y-3.5 text-[13px] sm:text-[14px] leading-[1.68] text-[#444444] text-justify">
             {who.paragraphs.map((paragraph, idx) => (
               <motion.p
                 key={idx}
@@ -406,7 +406,7 @@ export const EcosystemSection: React.FC = () => {
                 return (
                   <div key={brand.id} className="snap-start shrink-0 w-[calc(50%-5px)] flex">
                     <PageLink
-                      to={`/brands/${brand.slug}`}
+                      to="/brands"
                       className={`w-full min-h-[182px] rounded-[13px] px-2.5 py-5 flex flex-col items-center justify-center text-center transition-all duration-300 shadow-[0_12px_28px_rgba(0,0,0,0.28)] active:scale-[0.98] ${
                         isHighlighted
                           ? 'bg-white text-[#161616] border border-white'
@@ -518,7 +518,7 @@ export const EcosystemSection: React.FC = () => {
                     className="w-full rounded-[13px]"
                   >
                     <PageLink
-                      to={`/brands/${brand.slug}`}
+                      to="/brands"
                       onMouseEnter={() => setActiveIdx(idx)}
                       onFocus={() => setActiveIdx(idx)}
                       className={`group w-full h-full min-h-[210px] rounded-[13px] px-4 py-7 flex flex-col items-center justify-center transition-colors duration-300 shadow-[0_14px_35px_rgba(0,0,0,0.28)] ${
@@ -889,8 +889,61 @@ export const ClientsSection: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* SECTION 07 – FEEDBACKS                                                     */
+/* SECTION 07 – FEEDBACKS (SLOW AUTO-SCROLL OPPOSITE TO CLIENT LOGOS)         */
 /* -------------------------------------------------------------------------- */
+const FeedbackMarqueeCard: React.FC<{
+  item: ReturnType<typeof useCms>['cms']['feedbacks'][number];
+}> = ({ item }) => {
+  const safeAvatar = sanitizeSafeUrl(item.avatarUrl);
+  return (
+    <div className="shrink-0 w-[285px] sm:w-[325px] lg:w-[340px] flex">
+      <TiltGlowCard
+        maxTilt={3.5}
+        liftY={-4}
+        glowColor="rgba(229, 27, 50, 0.34)"
+        className="w-full rounded-[23px]"
+      >
+        <article className="group relative w-full h-full min-h-[268px] pt-14 sm:pt-16 pb-8 px-6 bg-white text-[#222222] rounded-[23px] shadow-[0_15px_30px_rgba(0,0,0,0.28)] flex flex-col justify-between">
+          <div className="absolute -top-[42px] sm:-top-[46px] left-1/2 -translate-x-1/2 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-full border-4 border-white bg-gradient-to-br from-[#1c3558] to-[#35050d] shadow-[0_10px_24px_rgba(0,0,0,0.28)] flex items-center justify-center text-white font-display text-base font-bold overflow-hidden transition-transform duration-300 group-hover:scale-105">
+            {safeAvatar ? (
+              <img
+                src={safeAvatar}
+                alt={item.author}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
+            ) : (
+              <User className="w-8 h-8 text-white/90" aria-hidden="true" />
+            )}
+          </div>
+
+          <div>
+            <h3 className="font-display text-[17px] font-extrabold text-[#161616]">
+              {item.company}
+            </h3>
+            <p className="mt-3 text-[11.5px] sm:text-[12px] leading-[1.64] text-[#444444] text-justify">
+              {item.quote}
+            </p>
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-neutral-100">
+            <p className="font-display text-[11px] font-bold text-[#161616]">{item.author}</p>
+            {item.role && <p className="text-[10px] text-neutral-500 mt-0.5">{item.role}</p>}
+          </div>
+
+          {/* Signature Bottom Red Accent Curve */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-0 w-[62%] h-[5px] rounded-t-full bg-[#e51b32]"
+          />
+        </article>
+      </TiltGlowCard>
+    </div>
+  );
+};
+
 export const FeedbacksSection: React.FC = () => {
   const { cms } = useCms();
   const prefersReduced = useReducedMotion();
@@ -904,7 +957,7 @@ export const FeedbacksSection: React.FC = () => {
         background: 'radial-gradient(ellipse at 50% 100%, #b20f24, #31050b 58%, #080808)',
       }}
     >
-      <div className="max-w-[1080px] mx-auto">
+      <div className="max-w-[1140px] mx-auto">
         <div className="flex items-center justify-center gap-4">
           <motion.span
             initial={prefersReduced ? false : { scaleX: 0 }}
@@ -933,72 +986,27 @@ export const FeedbacksSection: React.FC = () => {
           />
         </div>
 
-        <div className="mt-16 sm:mt-20 grid grid-cols-1 md:grid-cols-3 gap-16 md:gap-7">
-          {feedbacks.map((item, idx) => {
-            const safeAvatar = sanitizeSafeUrl(item.avatarUrl);
-            return (
-              <motion.div
-                key={item.id}
-                initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{
-                  duration: 0.58,
-                  delay: (idx % 3) * 0.1,
-                  ease: EASE_CINEMATIC,
-                }}
-                className="flex"
-              >
-                <TiltGlowCard
-                  maxTilt={3.5}
-                  liftY={-5}
-                  glowColor="rgba(229, 27, 50, 0.34)"
-                  className="w-full rounded-[23px]"
-                >
-                  <article className="group relative w-full h-full min-h-[260px] pt-14 sm:pt-16 pb-9 px-6 bg-white text-[#222222] rounded-[23px] shadow-[0_15px_30px_rgba(0,0,0,0.28)] flex flex-col justify-between">
-                    <div className="absolute -top-[42px] sm:-top-[46px] left-1/2 -translate-x-1/2 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-full border-4 border-white bg-gradient-to-br from-[#1c3558] to-[#35050d] shadow-[0_10px_24px_rgba(0,0,0,0.28)] flex items-center justify-center text-white font-display text-base font-bold overflow-hidden transition-transform duration-300 group-hover:scale-105">
-                      {safeAvatar ? (
-                        <img
-                          src={safeAvatar}
-                          alt={item.author}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <User className="w-8 h-8 text-white/90" aria-hidden="true" />
-                      )}
-                    </div>
+        {/* Slow Auto-Scrolling Opposite-Direction Marquee (Left -> Right, pauses on hover/touch) */}
+        <div
+          className="feedbacks-marquee-viewport relative mt-6 overflow-hidden pt-[58px] pb-5"
+          aria-label="Client Feedbacks carousel"
+        >
+          <div className="feedbacks-marquee-track items-stretch">
+            <div className="feedbacks-marquee-group flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7">
+              {feedbacks.map((item) => (
+                <FeedbackMarqueeCard key={item.id} item={item} />
+              ))}
+            </div>
 
-                    <div>
-                      <h3 className="font-display text-[17px] font-extrabold text-[#161616]">
-                        {item.company}
-                      </h3>
-                      <p className="mt-3 text-[11px] sm:text-[12px] leading-[1.6] text-[#444444]">
-                        {item.quote}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 mt-4 border-t border-neutral-100">
-                      <p className="font-display text-[11px] font-bold text-[#161616]">
-                        {item.author}
-                      </p>
-                      {item.role && (
-                        <p className="text-[10px] text-neutral-500 mt-0.5">{item.role}</p>
-                      )}
-                    </div>
-
-                    {/* Signature Bottom Red Accent Curve */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-0 w-[62%] h-[5px] rounded-t-full bg-[#e51b32]"
-                    />
-                  </article>
-                </TiltGlowCard>
-              </motion.div>
-            );
-          })}
+            <div
+              className="feedbacks-marquee-duplicate flex items-stretch shrink-0 gap-6 sm:gap-7 pr-6 sm:pr-7"
+              aria-hidden="true"
+            >
+              {feedbacks.map((item) => (
+                <FeedbackMarqueeCard key={`${item.id}-dup`} item={item} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

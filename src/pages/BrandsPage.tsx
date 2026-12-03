@@ -4,7 +4,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
 import { EnquirySection } from '../components/EnquirySection';
 import { AutoFitLogo } from '../components/AutoFitLogo';
+import { BrandLogoMark } from '../components/BrandMarks';
 import { EASE_CINEMATIC, EASE_HOVER, VIEWPORT_REVEAL } from '../components/MotionPrimitives';
+import { useCms } from '../context/CmsContext';
+import { sanitizeSafeUrl } from '../utils/cmsHelpers';
 
 interface BrandPortfolioCard {
   id: string;
@@ -14,7 +17,6 @@ interface BrandPortfolioCard {
   bullets: string[];
   exploreLabel: string;
   href: string;
-  featuredDark?: boolean;
 }
 
 const BRAND_PORTFOLIO_CARDS: BrandPortfolioCard[] = [
@@ -34,7 +36,6 @@ const BRAND_PORTFOLIO_CARDS: BrandPortfolioCard[] = [
     ],
     exploreLabel: 'Explore Rewave Studio',
     href: 'https://rewave.360management.lk',
-    featuredDark: true,
   },
   {
     id: 'nexcen',
@@ -90,104 +91,12 @@ const BRAND_PORTFOLIO_CARDS: BrandPortfolioCard[] = [
   },
 ];
 
-function BrandCardLogoLockup({ brandId, darkSurface }: { brandId: string; darkSurface?: boolean }) {
-  switch (brandId) {
-    case 'rewave-studio':
-      return (
-        <div className="inline-flex items-center gap-3 select-none">
-          <svg
-            viewBox="0 0 64 56"
-            className="w-10 h-9 shrink-0"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M4 11C12 5 20 5 28 11C36 17 44 17 52 11L60 7V17L52 21C44 27 36 27 28 21C20 15 12 15 4 21V11Z"
-              fill={darkSurface ? '#FFFFFF' : '#161616'}
-            />
-            <path
-              d="M4 26C12 20 20 20 28 26C36 32 44 32 52 26L60 22V32L52 36C44 42 36 42 28 36C20 30 12 30 4 36V26Z"
-              fill={darkSurface ? '#FFFFFF' : '#161616'}
-            />
-            <path
-              d="M4 41C12 35 20 35 28 41C36 47 44 47 52 41L60 37V47L52 51C44 57 36 57 28 51C20 45 12 45 4 51V41Z"
-              fill={darkSurface ? '#FFFFFF' : '#161616'}
-            />
-          </svg>
-          <div className={`leading-none ${darkSurface ? 'text-white' : 'text-[#161616]'}`}>
-            <div className="font-display text-[22px] font-bold tracking-tight">Rewave</div>
-            <div className="font-display text-[9px] font-medium tracking-[0.42em] uppercase mt-1 opacity-85">
-              STUDIO
-            </div>
-          </div>
-        </div>
-      );
-
-    case 'nexcen':
-      return (
-        <div className="inline-flex items-center gap-3 select-none">
-          <svg viewBox="0 0 48 48" className="w-10 h-10 shrink-0" fill="none" aria-hidden="true">
-            <path d="M4 16C4 9.373 9.373 4 16 4H22V22H4V16Z" fill="#161616" />
-            <rect x="26" y="4" width="18" height="18" rx="1.5" fill="#161616" />
-            <rect x="4" y="26" width="18" height="18" rx="1.5" fill="#161616" />
-            <path d="M26 26H44V32C44 38.627 38.627 44 32 44H26V26Z" fill="#161616" />
-          </svg>
-          <div className="leading-none text-[#161616]">
-            <div className="font-display text-[20px] font-semibold tracking-[0.14em]">NEXCEN</div>
-            <div className="font-display text-[7.5px] font-semibold tracking-[0.18em] uppercase text-neutral-600 mt-1">
-              BUILD BEYOND LIMITS
-            </div>
-          </div>
-        </div>
-      );
-
-    case 'bizfin-corporate':
-      return (
-        <div className="inline-flex items-center gap-3 select-none">
-          <svg viewBox="0 0 64 40" className="w-12 h-8 shrink-0" fill="none" aria-hidden="true">
-            <path
-              d="M4 6H19L24 18L30 8H39L44 18L50 6H60L48 34H39L34 22L28 34H18L4 6Z"
-              fill="#111111"
-            />
-          </svg>
-          <div className="leading-none text-[#161616]">
-            <div className="font-display text-[21px] font-bold tracking-tight">BizFin</div>
-            <div className="font-display text-[9px] font-medium tracking-[0.38em] text-neutral-600 mt-1">
-              Corporate
-            </div>
-          </div>
-        </div>
-      );
-
-    case 'hire-now-lanka':
-      return (
-        <div className="inline-flex items-center gap-2.5 select-none">
-          <AutoFitLogo
-            src="/assets/logo/Hire_Now_Lanka_-_Black_ce036c86.png"
-            alt="Hire Now Lanka"
-            className="w-11 h-11"
-          />
-          <div className="leading-none text-[#161616]">
-            <div className="font-display text-[9px] font-semibold tracking-[0.42em] uppercase text-neutral-700">
-              HIRE NOW
-            </div>
-            <div className="font-display text-[21px] font-black tracking-[0.06em] uppercase mt-0.5">
-              LANKA
-            </div>
-          </div>
-        </div>
-      );
-
-    default:
-      return null;
-  }
-}
-
 interface RippleWave {
   x: number;
   y: number;
   r: number;
   alpha: number;
+  speed: number;
 }
 
 interface TrailPoint {
@@ -197,12 +106,14 @@ interface TrailPoint {
 }
 
 /**
- * Interactive Tablet Screen featuring:
+ * Interactive Tablet Screen placed cleanly ON TOP of the tablet's inner display area (z-20 above z-10 bezel):
  * - Centered Poppins + Lucida Calligraphy typography ("Bringing Every Business Function Together.")
- * - Smooth transition to the official 360 Management logo when hovered / tapped
- * - Interactive magnetic dot-mesh + glowing crimson ribbon & ripple wave canvas following cursor movement
+ * - Zero client logos inside the tablet
+ * - Smooth crossfade to the official 360 Management logo when cursor enters / hovers (or taps on mobile)
+ * - Exclusive kinetic cursor canvas inside the tablet screen:
+ *   Multi-ribbon harmonic silk wave interference + magnetic geometric constellation + luminous crimson velocity trail & ripples
  */
-const InteractiveTabletShowcase: React.FC = () => {
+const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Src }) => {
   const prefersReduced = useReducedMotion();
   const screenRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -213,8 +124,20 @@ const InteractiveTabletShowcase: React.FC = () => {
     y: number;
     smoothX: number;
     smoothY: number;
+    vx: number;
+    vy: number;
     active: boolean;
-  }>({ x: 0, y: 0, smoothX: 0, smoothY: 0, active: false });
+    energy: number;
+  }>({
+    x: 0,
+    y: 0,
+    smoothX: 0,
+    smoothY: 0,
+    vx: 0,
+    vy: 0,
+    active: false,
+    energy: 0,
+  });
 
   const trailRef = useRef<TrailPoint[]>([]);
   const ripplesRef = useRef<RippleWave[]>([]);
@@ -232,6 +155,7 @@ const InteractiveTabletShowcase: React.FC = () => {
     let rafId = 0;
     let width = 0;
     let height = 0;
+    const startTime = performance.now();
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
@@ -247,20 +171,100 @@ const InteractiveTabletShowcase: React.FC = () => {
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
-    const render = () => {
+    const render = (now: number) => {
+      const t = (now - startTime) * 0.001;
       ctx.clearRect(0, 0, width, height);
 
       const p = pointerRef.current;
+      const prevSmoothX = p.smoothX;
+      const prevSmoothY = p.smoothY;
       p.smoothX += (p.x - p.smoothX) * 0.16;
       p.smoothY += (p.y - p.smoothY) * 0.16;
+      p.vx = p.smoothX - prevSmoothX;
+      p.vy = p.smoothY - prevSmoothY;
+      const speed = Math.hypot(p.vx, p.vy);
+      p.energy += ((p.active ? 1 : 0) - p.energy) * 0.08;
 
-      // 1. Magnetic Dot Constellation that ripples & glows near cursor
-      const spacing = width < 480 ? 22 : 28;
+      const influenceRadius = width < 480 ? 115 : 168;
+
+      // 1. Soft Luminous Crimson Aurora Gradient around pointer
+      if (p.energy > 0.02) {
+        const aura = ctx.createRadialGradient(
+          p.smoothX,
+          p.smoothY,
+          4,
+          p.smoothX,
+          p.smoothY,
+          influenceRadius * 1.15
+        );
+        aura.addColorStop(0, `rgba(229, 27, 50, ${(0.2 * p.energy).toFixed(3)})`);
+        aura.addColorStop(0.45, `rgba(229, 27, 50, ${(0.08 * p.energy).toFixed(3)})`);
+        aura.addColorStop(1, 'rgba(229, 27, 50, 0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // 2. Flowing Multi-Ribbon Harmonic Silk Waves reacting smoothly to cursor coordinates
+      const ribbonCount = 5;
+      for (let r = 0; r < ribbonCount; r++) {
+        const norm = r / (ribbonCount - 1);
+        const baseY = height * (0.24 + norm * 0.52);
+        const phase = t * (1.15 + r * 0.18) + r * 1.3;
+
+        ctx.beginPath();
+        const stepX = width < 480 ? 12 : 10;
+        for (let x = 0; x <= width + stepX; x += stepX) {
+          let y =
+            baseY +
+            Math.sin(x * 0.011 + phase) * (8 + r * 1.5) +
+            Math.cos(x * 0.0055 - t * 0.8 + r) * 5;
+
+          if (p.energy > 0.01) {
+            const dx = x - p.smoothX;
+            const dy = baseY - p.smoothY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < influenceRadius * 1.25) {
+              const force = Math.pow(1 - dist / (influenceRadius * 1.25), 2) * p.energy;
+              const pull = (p.smoothY - baseY) * 0.42;
+              const ripple = Math.sin(dist * 0.07 - t * 6.5) * (14 + Math.min(speed, 18) * 0.55);
+              y += (pull + ripple) * force;
+            }
+          }
+
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        const ribbonGrad = ctx.createLinearGradient(0, baseY - 25, width, baseY + 25);
+        const alphaBase = 0.045 + p.energy * 0.14;
+        if (p.energy > 0.05) {
+          const focus = Math.max(0.15, Math.min(0.85, p.smoothX / Math.max(1, width)));
+          ribbonGrad.addColorStop(0, `rgba(25, 25, 32, ${(alphaBase * 0.5).toFixed(3)})`);
+          ribbonGrad.addColorStop(
+            Math.max(0, focus - 0.18),
+            `rgba(229, 27, 50, ${(alphaBase * 0.85).toFixed(3)})`
+          );
+          ribbonGrad.addColorStop(focus, `rgba(229, 27, 50, ${(alphaBase * 1.9).toFixed(3)})`);
+          ribbonGrad.addColorStop(
+            Math.min(1, focus + 0.18),
+            `rgba(229, 27, 50, ${(alphaBase * 0.85).toFixed(3)})`
+          );
+          ribbonGrad.addColorStop(1, `rgba(25, 25, 32, ${(alphaBase * 0.5).toFixed(3)})`);
+          ctx.strokeStyle = ribbonGrad;
+        } else {
+          ctx.strokeStyle = `rgba(229, 27, 50, ${(alphaBase * 0.7).toFixed(3)})`;
+        }
+        ctx.lineWidth = r === 2 ? 1.55 : 1.05;
+        ctx.stroke();
+      }
+
+      // 3. Magnetic Constellation Grid + Dynamic Proximity Mesh Links
+      const spacing = width < 480 ? 26 : 32;
       const cols = Math.ceil(width / spacing);
       const rows = Math.ceil(height / spacing);
       const offsetX = (width - (cols - 1) * spacing) / 2;
       const offsetY = (height - (rows - 1) * spacing) / 2;
-      const influenceRadius = width < 480 ? 95 : 135;
+      const hotNodes: Array<{ x: number; y: number; force: number }> = [];
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -268,52 +272,57 @@ const InteractiveTabletShowcase: React.FC = () => {
           const baseY = offsetY + r * spacing;
           let drawX = baseX;
           let drawY = baseY;
-          let dotRadius = 1.05;
-          let dotAlpha = 0.09;
-          let isHot = false;
+          let dotRadius = 1.0;
+          let dotAlpha = 0.085;
+          let force = 0;
 
-          if (p.active) {
+          if (p.energy > 0.01) {
             const dx = baseX - p.smoothX;
             const dy = baseY - p.smoothY;
             const dist = Math.hypot(dx, dy);
             if (dist < influenceRadius && dist > 0.001) {
-              const force = 1 - dist / influenceRadius;
-              const wave = Math.sin(force * Math.PI);
-              drawX += (dx / dist) * wave * 8;
-              drawY += (dy / dist) * wave * 8;
-              dotRadius = 1.1 + force * 2.1;
-              dotAlpha = 0.12 + force * 0.45;
-              isHot = force > 0.22;
+              force = (1 - dist / influenceRadius) * p.energy;
+              const swirl = Math.sin(force * Math.PI) * 10;
+              drawX += (dx / dist) * swirl - (dy / dist) * force * 4.5;
+              drawY += (dy / dist) * swirl + (dx / dist) * force * 4.5;
+              dotRadius = 1.1 + force * 2.2;
+              dotAlpha = 0.11 + force * 0.55;
+              if (force > 0.34) {
+                hotNodes.push({ x: drawX, y: drawY, force });
+              }
             }
           }
 
           ctx.beginPath();
           ctx.arc(drawX, drawY, dotRadius, 0, Math.PI * 2);
-          ctx.fillStyle = isHot
-            ? `rgba(229, 27, 50, ${dotAlpha.toFixed(3)})`
-            : `rgba(30, 30, 36, ${dotAlpha.toFixed(3)})`;
+          ctx.fillStyle =
+            force > 0.2
+              ? `rgba(229, 27, 50, ${dotAlpha.toFixed(3)})`
+              : `rgba(32, 32, 38, ${dotAlpha.toFixed(3)})`;
           ctx.fill();
         }
       }
 
-      // 2. Soft Luminous Crimson Aura around cursor
-      if (p.active) {
-        const aura = ctx.createRadialGradient(
-          p.smoothX,
-          p.smoothY,
-          4,
-          p.smoothX,
-          p.smoothY,
-          width < 480 ? 110 : 155
-        );
-        aura.addColorStop(0, 'rgba(229, 27, 50, 0.22)');
-        aura.addColorStop(0.45, 'rgba(229, 27, 50, 0.09)');
-        aura.addColorStop(1, 'rgba(229, 27, 50, 0)');
-        ctx.fillStyle = aura;
-        ctx.fillRect(0, 0, width, height);
+      // Dynamic triangular/constellation hairline threads between hot nodes around cursor
+      const linkDist = spacing * 1.48;
+      for (let i = 0; i < hotNodes.length; i++) {
+        for (let j = i + 1; j < hotNodes.length; j++) {
+          const a = hotNodes[i];
+          const b = hotNodes[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < linkDist) {
+            const lineAlpha = Math.min(a.force, b.force) * (1 - d / linkDist) * 0.42;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `rgba(229, 27, 50, ${lineAlpha.toFixed(3)})`;
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
+        }
       }
 
-      // 3. Silk Ribbon Trail following pointer movement
+      // 4. Tapered Silk Ribbon Trail following pointer velocity
       const trail = trailRef.current;
       for (let i = trail.length - 1; i >= 0; i--) {
         trail[i].age += 1;
@@ -330,45 +339,43 @@ const InteractiveTabletShowcase: React.FC = () => {
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y);
           ctx.lineTo(curr.x, curr.y);
-          ctx.strokeStyle = `rgba(229, 27, 50, ${(life * 0.34).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(229, 27, 50, ${(life * 0.42).toFixed(3)})`;
           ctx.lineWidth = Math.max(1, life * 4.5);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
       }
 
-      // 4. Concentric Expanding Ripple Rings
+      // 5. Concentric Harmonic Ripple Pulses
       const ripples = ripplesRef.current;
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
-        rp.r += 1.85;
+        rp.r += rp.speed;
         rp.alpha *= 0.94;
-        if (rp.alpha < 0.02) {
+        if (rp.alpha < 0.015) {
           ripples.splice(i, 1);
           continue;
         }
         ctx.beginPath();
         ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(229, 27, 50, ${rp.alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.35;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      if (p.active || trail.length > 0 || ripples.length > 0) {
-        rafId = requestAnimationFrame(render);
-      } else {
-        rafId = 0;
+      // 6. Precision Magnetic Cursor Reticle inside tablet screen
+      if (p.energy > 0.1) {
+        ctx.beginPath();
+        ctx.arc(p.smoothX, p.smoothY, 6 + Math.sin(t * 5) * 1.4, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(229, 27, 50, ${(0.45 * p.energy).toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
       }
+
+      rafId = requestAnimationFrame(render);
     };
 
-    const ensureLoop = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(render);
-      }
-    };
-
-    // Paint initial static subtle dots once
-    render();
+    rafId = requestAnimationFrame(render);
 
     const handlePointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -384,7 +391,7 @@ const InteractiveTabletShowcase: React.FC = () => {
       pointerRef.current.active = true;
 
       trailRef.current.push({ x, y, age: 0 });
-      if (trailRef.current.length > 26) {
+      if (trailRef.current.length > 28) {
         trailRef.current.shift();
       }
 
@@ -393,26 +400,26 @@ const InteractiveTabletShowcase: React.FC = () => {
         y - lastRipplePosRef.current.y
       );
       if (distFromLastRipple > 34) {
-        ripplesRef.current.push({ x, y, r: 8, alpha: 0.36 });
-        if (ripplesRef.current.length > 10) ripplesRef.current.shift();
+        ripplesRef.current.push({ x, y, r: 8, alpha: 0.4, speed: 2.0 });
+        if (ripplesRef.current.length > 12) ripplesRef.current.shift();
         lastRipplePosRef.current = { x, y };
       }
-
-      ensureLoop();
     };
 
     const handlePointerEnter = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      pointerRef.current = { x, y, smoothX: x, smoothY: y, active: true };
-      ripplesRef.current.push({ x, y, r: 10, alpha: 0.42 });
-      ensureLoop();
+      pointerRef.current.x = x;
+      pointerRef.current.y = y;
+      pointerRef.current.smoothX = x;
+      pointerRef.current.smoothY = y;
+      pointerRef.current.active = true;
+      ripplesRef.current.push({ x, y, r: 10, alpha: 0.5, speed: 2.4 });
     };
 
     const handlePointerLeave = () => {
       pointerRef.current.active = false;
-      ensureLoop();
     };
 
     container.addEventListener('pointerenter', handlePointerEnter);
@@ -436,7 +443,18 @@ const InteractiveTabletShowcase: React.FC = () => {
       className="relative w-full max-w-[820px] mx-auto select-none"
     >
       <div className="relative w-full aspect-[3/2]">
-        {/* Interactive Screen Layer perfectly aligned inside TAB_Png bezel */}
+        {/* Tablet Metallic Bezel Base Layer (z-10) */}
+        <img
+          src="/assets/aistudio/TAB_Png_afcf1d23.png"
+          alt="360 Management Tablet Showcase"
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+          referrerPolicy="no-referrer"
+          className="pointer-events-none relative z-10 w-full h-full object-contain drop-shadow-[0_24px_48px_rgba(0,0,0,0.28)]"
+        />
+
+        {/* Interactive Screen Layer cleanly positioned INSIDE bezel over the opaque screen area (z-20) */}
         <div
           ref={screenRef}
           onMouseEnter={() => setIsActive(true)}
@@ -444,9 +462,9 @@ const InteractiveTabletShowcase: React.FC = () => {
           onClick={() => setIsActive((prev) => !prev)}
           role="region"
           aria-label="360 Management Interactive Brand Showcase"
-          className="absolute left-[9.83%] right-[9.9%] top-[12.01%] bottom-[12.01%] rounded-[14px] sm:rounded-[22px] md:rounded-[26px] overflow-hidden bg-gradient-to-br from-[#f6f6f8] via-[#efefef] to-[#e6e6ea] flex items-center justify-center px-5 sm:px-10 cursor-pointer z-10"
+          className="absolute left-[9.92%] right-[9.96%] top-[12.12%] bottom-[12.12%] rounded-[14px] sm:rounded-[20px] md:rounded-[24px] overflow-hidden bg-gradient-to-br from-[#f6f6f8] via-[#efefef] to-[#e7e7ec] flex items-center justify-center px-5 sm:px-10 cursor-pointer z-20"
         >
-          {/* Interactive Cursor Wave / Magnetic Constellation Canvas */}
+          {/* Interactive Cursor Silk Wave / Constellation Canvas (Exclusive to Tablet Screen) */}
           <canvas
             ref={canvasRef}
             aria-hidden="true"
@@ -461,7 +479,7 @@ const InteractiveTabletShowcase: React.FC = () => {
                 initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: -6 }}
-                transition={{ duration: 0.32, ease: EASE_CINEMATIC }}
+                transition={{ duration: 0.3, ease: EASE_CINEMATIC }}
                 className="relative z-10 text-center pointer-events-none"
               >
                 <h1
@@ -487,14 +505,14 @@ const InteractiveTabletShowcase: React.FC = () => {
             ) : (
               <motion.div
                 key="logo360"
-                initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.88 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
-                transition={{ duration: 0.34, ease: EASE_CINEMATIC }}
+                transition={{ duration: 0.32, ease: EASE_CINEMATIC }}
                 className="relative z-10 flex items-center justify-center pointer-events-none px-4"
               >
                 <AutoFitLogo
-                  src="/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5.png"
+                  src={logo360Src}
                   alt="360 Management — Solutions Beyond Boundaries"
                   className="w-[210px] sm:w-[320px] md:w-[380px] h-[72px] sm:h-[110px]"
                   loading="eager"
@@ -503,24 +521,19 @@ const InteractiveTabletShowcase: React.FC = () => {
             )}
           </AnimatePresence>
         </div>
-
-        {/* Tablet Metallic Bezel Overlay */}
-        <img
-          src="/assets/aistudio/TAB_Png_afcf1d23.png"
-          alt="360 Management Tablet Showcase"
-          fetchPriority="high"
-          decoding="async"
-          draggable={false}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none relative z-20 w-full h-full object-contain drop-shadow-[0_24px_48px_rgba(0,0,0,0.28)]"
-        />
       </div>
     </motion.div>
   );
 };
 
 export const BrandsPage: React.FC = () => {
+  const { cms } = useCms();
   const prefersReduced = useReducedMotion();
+  const [activeBrandId, setActiveBrandId] = useState<string>('rewave-studio');
+
+  const logo360Src =
+    sanitizeSafeUrl(cms.settings.branding.logoDarkUrl) ||
+    '/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5.png';
 
   return (
     <>
@@ -553,7 +566,7 @@ export const BrandsPage: React.FC = () => {
         />
 
         <div className="relative z-10 max-w-[1160px] mx-auto">
-          <InteractiveTabletShowcase />
+          <InteractiveTabletShowcase logo360Src={logo360Src} />
         </div>
       </section>
 
@@ -579,10 +592,17 @@ export const BrandsPage: React.FC = () => {
             <div className="mt-5 h-[1.5px] w-full max-w-[540px] mx-auto bg-[#e51b32]/80" />
           </motion.div>
 
-          {/* 2x2 Brand Cards Grid */}
+          {/* 2x2 Brand Cards Grid — Dynamically Linked to CMS/Backend Uploaded Brand Logos + Hover Crimson Swap */}
           <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             {BRAND_PORTFOLIO_CARDS.map((brand, idx) => {
-              const isDark = Boolean(brand.featuredDark);
+              const cmsBrand = cms.brands.find(
+                (b) => b.id === brand.id || b.slug === brand.id
+              );
+              const isHighlighted = activeBrandId === brand.id;
+              const tone = isHighlighted ? 'light' : 'dark';
+              const customLightUrl = sanitizeSafeUrl(cmsBrand?.logoLightUrl);
+              const customDarkUrl = sanitizeSafeUrl(cmsBrand?.logoDarkUrl);
+
               return (
                 <motion.article
                   key={brand.id}
@@ -595,13 +615,15 @@ export const BrandsPage: React.FC = () => {
                     ease: EASE_CINEMATIC,
                   }}
                   whileHover={prefersReduced ? undefined : { y: -4 }}
+                  onMouseEnter={() => setActiveBrandId(brand.id)}
+                  onFocus={() => setActiveBrandId(brand.id)}
                   className={`group rounded-[16px] p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 ${
-                    isDark
+                    isHighlighted
                       ? 'text-white border border-[#b5152a] shadow-[0_20px_48px_-14px_rgba(140,12,28,0.45)]'
-                      : 'bg-[#f6f6f7] text-[#161616] border border-[#e51b32]/75 hover:border-[#e51b32] shadow-[0_10px_28px_-12px_rgba(0,0,0,0.08)] hover:shadow-[0_16px_36px_-12px_rgba(229,27,50,0.18)]'
+                      : 'bg-[#f6f6f7] text-[#161616] border border-[#e51b32]/75 hover:border-[#e51b32] shadow-[0_10px_28px_-12px_rgba(0,0,0,0.08)]'
                   }`}
                   style={
-                    isDark
+                    isHighlighted
                       ? {
                           background:
                             'linear-gradient(155deg, #c41229 0%, #6d0816 44%, #120306 100%)',
@@ -610,24 +632,33 @@ export const BrandsPage: React.FC = () => {
                   }
                 >
                   <div>
-                    {/* Brand Logo */}
-                    <div className="min-h-[48px] flex items-center">
-                      <BrandCardLogoLockup brandId={brand.id} darkSurface={isDark} />
+                    {/* Brand Logo linked from CMS / Backend brand configuration */}
+                    <div className="min-h-[54px] flex items-center justify-start">
+                      <BrandLogoMark
+                        brandId={cmsBrand?.id || brand.id}
+                        customLightUrl={customLightUrl}
+                        customDarkUrl={customDarkUrl}
+                        altName={cmsBrand?.name || brand.name}
+                        tone={tone}
+                        preferHorizontal
+                        align="left"
+                        className="w-[180px] sm:w-[210px] h-[50px]"
+                      />
                     </div>
 
                     {/* Category Heading */}
                     <h3
-                      className={`mt-6 font-display text-[13px] sm:text-[14px] font-extrabold tracking-[0.06em] uppercase ${
-                        isDark ? 'text-white' : 'text-[#e51b32]'
+                      className={`mt-6 font-display text-[13px] sm:text-[14px] font-extrabold tracking-[0.06em] uppercase transition-colors duration-300 ${
+                        isHighlighted ? 'text-white' : 'text-[#e51b32]'
                       }`}
                     >
                       {brand.categoryTitle}
                     </h3>
 
-                    {/* Summary Description */}
+                    {/* Summary Description (Clean justified edges) */}
                     <p
-                      className={`mt-2.5 text-[13px] leading-[1.6] ${
-                        isDark ? 'text-white/90' : 'text-[#2e2e32]'
+                      className={`mt-2.5 text-[13px] leading-[1.65] text-justify transition-colors duration-300 ${
+                        isHighlighted ? 'text-white/90' : 'text-[#2e2e32]'
                       }`}
                     >
                       {brand.description}
@@ -635,8 +666,8 @@ export const BrandsPage: React.FC = () => {
 
                     {/* Service Bullet List */}
                     <ul
-                      className={`mt-4 space-y-1.5 pl-4 text-[12.5px] sm:text-[13px] leading-[1.55] list-disc ${
-                        isDark
+                      className={`mt-4 space-y-1.5 pl-4 text-[12.5px] sm:text-[13px] leading-[1.55] list-disc transition-colors duration-300 ${
+                        isHighlighted
                           ? 'text-white/90 marker:text-white/80'
                           : 'text-[#222226] marker:text-[#222226]'
                       }`}

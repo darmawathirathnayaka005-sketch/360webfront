@@ -1,29 +1,222 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, CheckCircle2, Clock, Expand, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
 import { PageLink } from '../components/PageLink';
 import type { JournalMediaAsset } from '../data/newsJournal';
-import { CorporateMediaFrame } from '../components/CorporateMediaFrame';
 import { BrandLogoMark, BrandWordmark360 } from '../components/BrandMarks';
 import { AutoFitLogo } from '../components/AutoFitLogo';
 import { EnquirySection } from '../components/EnquirySection';
-import {
-  DarkSectionShell,
-  GlassCard,
-  SectionHeader,
-  WhiteSectionShell,
-} from '../components/DesignSystem';
+import { DarkSectionShell } from '../components/DesignSystem';
 import { EASE_CINEMATIC, VIEWPORT_REVEAL } from '../components/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
+import type { CmsNewsArticle } from '../types/cms';
 import { sanitizeSafeUrl, sanitizeSlug } from '../utils/cmsHelpers';
+
+/**
+ * Auto-sliding "More News" Carousel rendered below individual News articles (/news/:slug).
+ * - Mobile (< 768px): displays 2 news cards simultaneously and auto-slides smoothly from those 2 cards.
+ * - Desktop (>= 1024px): displays 3 cards cleanly with prev/next arrows, pagination dots, and pause on hover.
+ */
+const MoreNewsAutoSlider: React.FC<{ articles: CmsNewsArticle[] }> = ({ articles }) => {
+  const prefersReduced = useReducedMotion();
+  const [visibleCount, setVisibleCount] = useState<number>(() => {
+    if (typeof window === 'undefined') return 3;
+    return window.innerWidth < 1024 ? 2 : 3;
+  });
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const updateCount = () => {
+      setVisibleCount(window.innerWidth < 1024 ? 2 : 3);
+    };
+    updateCount();
+    window.addEventListener('resize', updateCount);
+    return () => window.removeEventListener('resize', updateCount);
+  }, []);
+
+  const maxIndex = Math.max(0, articles.length - visibleCount);
+
+  useEffect(() => {
+    setSlideIdx((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    if (prefersReduced || isPaused || maxIndex <= 0) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev >= maxIndex ? 0 : prev + 1));
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [prefersReduced, isPaused, maxIndex]);
+
+  if (articles.length === 0) return null;
+
+  const stepPrev = () => {
+    setSlideIdx((prev) => (prev <= 0 ? maxIndex : prev - 1));
+  };
+
+  const stepNext = () => {
+    setSlideIdx((prev) => (prev >= maxIndex ? 0 : prev + 1));
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+    setIsPaused(true);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current !== null) {
+      const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+      const delta = endX - touchStartX.current;
+      if (Math.abs(delta) > 36) {
+        if (delta < 0) stepNext();
+        else stepPrev();
+      }
+    }
+    touchStartX.current = null;
+    setIsPaused(false);
+  };
+
+  const translatePercent = (slideIdx * 100) / visibleCount;
+
+  return (
+    <section
+      id="more-news"
+      aria-label="More News"
+      className="bg-white text-[#161616] pt-4 pb-16 sm:pb-20 px-4 sm:px-[5.5%]"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
+    >
+      <div className="max-w-[1040px] mx-auto">
+        <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
+          <div>
+            <p className="font-display text-[10px] sm:text-[11px] font-bold tracking-[0.18em] uppercase text-[#e51b32]">
+              360 Management Journal
+            </p>
+            <h2 className="font-display text-[22px] sm:text-[28px] font-extrabold text-[#161616] mt-0.5">
+              More <span className="text-[#e51b32]">News</span>
+            </h2>
+          </div>
+
+          {maxIndex > 0 && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={stepPrev}
+                aria-label="Previous news articles"
+                className="w-9 h-9 rounded-full border border-[#e51b32]/65 text-[#161616] hover:bg-[#e51b32] hover:text-white hover:border-[#e51b32] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={stepNext}
+                aria-label="Next news articles"
+                className="w-9 h-9 rounded-full border border-[#e51b32]/65 text-[#161616] hover:bg-[#e51b32] hover:text-white hover:border-[#e51b32] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Viewport: 2 Cards Simultaneous on Mobile, 3 on Desktop */}
+        <div
+          className="overflow-hidden py-1 -mx-1.5 sm:-mx-2.5"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div
+            className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            style={{
+              transform: `translate3d(-${translatePercent}%, 0, 0)`,
+            }}
+          >
+            {articles.map((item) => (
+              <div key={item.id} className="shrink-0 w-1/2 lg:w-1/3 px-1.5 sm:px-2.5 flex">
+                <PageLink
+                  to={`/news/${item.slug}`}
+                  className="group w-full rounded-[14px] sm:rounded-[16px] bg-white border border-[#e51b32]/75 p-2.5 sm:p-4 flex flex-col justify-between shadow-[0_8px_24px_-14px_rgba(0,0,0,0.12)] hover:border-[#e51b32] hover:shadow-[0_14px_32px_-12px_rgba(229,27,50,0.2)] transition-all duration-300 text-left"
+                >
+                  <div>
+                    <div className="rounded-[10px] sm:rounded-[12px] overflow-hidden bg-neutral-100 aspect-[16/10]">
+                      <img
+                        src={item.coverImage.src}
+                        alt={item.coverImage.alt}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] ${
+                          item.coverImage.focalPointClass || 'object-center'
+                        }`}
+                      />
+                    </div>
+
+                    <h3 className="mt-2.5 sm:mt-3.5 font-display text-[12.5px] sm:text-[15px] font-bold text-[#161616] leading-snug line-clamp-2 group-hover:text-[#e51b32] transition-colors">
+                      {item.title}
+                    </h3>
+
+                    <p className="mt-1 text-[10px] sm:text-[11px] font-medium text-[#55555a]">
+                      {item.publishedLabel}
+                    </p>
+
+                    <div className="mt-1.5 sm:mt-2">
+                      <span className="inline-block px-2.5 sm:px-3.5 py-0.5 rounded-full bg-[#e51b32] text-white font-display text-[9px] sm:text-[10px] font-semibold">
+                        {item.category}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-[11px] sm:text-[12px] text-[#3a3a40] leading-relaxed line-clamp-2 sm:line-clamp-3 text-justify">
+                      {item.shortIntro}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 pt-1 flex justify-end">
+                    <span className="inline-flex items-center gap-1 text-[11px] sm:text-[12px] font-semibold text-[#e51b32] group-hover:translate-x-0.5 transition-transform">
+                      <span>Read More</span>
+                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                    </span>
+                  </div>
+                </PageLink>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Pagination Dots */}
+        {maxIndex > 0 && (
+          <div className="mt-5 flex items-center justify-center gap-2">
+            {Array.from({ length: maxIndex + 1 }).map((_, idx) => {
+              const active = idx === slideIdx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSlideIdx(idx)}
+                  aria-label={`Show More News slide ${idx + 1}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    active ? 'w-6 bg-[#e51b32]' : 'w-2 bg-neutral-300 hover:bg-[#e51b32]/50'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
 
 export const NewsDetailPage: React.FC = () => {
   const { articleSlug } = useParams<{ articleSlug: string }>();
   const prefersReduced = useReducedMotion();
   const { cms, isLoaded } = useCms();
-
   const [lightboxMedia, setLightboxMedia] = useState<JournalMediaAsset | null>(null);
 
   useEffect(() => {
@@ -53,13 +246,24 @@ export const NewsDetailPage: React.FC = () => {
     [publishedArticles, articleSlug, normalizedParam]
   );
 
-  const relatedArticles = useMemo(() => {
-    if (!article) return [];
+  const moreNewsArticles = useMemo(() => {
+    if (!article) return publishedArticles;
     const others = publishedArticles.filter((item) => item.id !== article.id);
-    const sameCategory = others.filter((item) => item.category === article.category);
-    const remaining = others.filter((item) => item.category !== article.category);
-    return [...sameCategory, ...remaining].slice(0, 3);
+    return others.length >= 2 ? others : publishedArticles;
   }, [publishedArticles, article]);
+
+  const bodyParagraphs = useMemo(() => {
+    if (!article) return [];
+    const paras = [...article.content];
+    if (
+      article.subtitle &&
+      paras.length > 0 &&
+      paras[0].trim().toLowerCase() !== article.subtitle.trim().toLowerCase()
+    ) {
+      return [article.subtitle, ...paras];
+    }
+    return paras;
+  }, [article]);
 
   if (!article && isLoaded) {
     return <Navigate to="/news" replace />;
@@ -101,231 +305,177 @@ export const NewsDetailPage: React.FC = () => {
         }}
       />
 
-      {/* DARK CINEMATIC ARTICLE HEADER */}
-      <DarkSectionShell variant="burgundy-left" className="pt-[116px] lg:pt-[132px]">
-        <PageLink
-          to="/news"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-300 hover:text-white transition-colors mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Corporate News &amp; Project Journal</span>
-        </PageLink>
+      {/* TOP SECTION: CRIMSON RADIAL TOP TRANSITIONING INTO WHITE + STRUCTURED ARTICLE VIEW */}
+      <section className="relative overflow-hidden bg-white pt-[96px] sm:pt-[118px] pb-10 sm:pb-14 px-4 sm:px-[5.5%]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[360px] sm:h-[420px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at 68% 35%, #cf152c 0%, #860a19 36%, #2c0409 70%, #080808 100%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[360px] sm:h-[420px] opacity-[0.06]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
 
-        <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.72, ease: EASE_CINEMATIC }}
-          className="max-w-4xl space-y-5"
-        >
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="px-3 py-1 rounded-sm bg-[#e51b32] text-white font-display font-bold uppercase tracking-[0.14em]">
-              {article.category}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-neutral-300">
-              <Calendar className="w-3.5 h-3.5 text-[#F21F32]" aria-hidden="true" />
-              {article.publishedLabel}
-            </span>
-            <span aria-hidden="true" className="text-neutral-500">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-neutral-300">
-              <Clock className="w-3.5 h-3.5 text-neutral-400" aria-hidden="true" />
-              {article.readTime}
-            </span>
-            {sanitizeSafeUrl(article.logoUrl) ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white/95 border border-white/20 shadow-sm">
-                <AutoFitLogo
-                  src={sanitizeSafeUrl(article.logoUrl)}
-                  alt={article.divisionName || article.title}
-                  className="h-6 max-w-[124px]"
-                />
-              </span>
-            ) : article.brandId === '360' || article.brandId === '360-management' ? (
-              <span className="inline-flex items-center pl-1">
-                <BrandWordmark360 tone="light" size="xs" />
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-white/10 border border-white/20 text-neutral-100 font-display text-[11px] font-semibold">
-                <BrandLogoMark
-                  brandId={article.brandId}
-                  customLightUrl={linkedBrand?.logoLightUrl}
-                  customDarkUrl={linkedBrand?.logoDarkUrl}
-                  altName={article.divisionName}
-                  tone="light"
-                  className="w-4 h-4"
-                />
-                <span>{article.divisionName}</span>
-              </span>
-            )}
-          </div>
-
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.12]">
-            {article.title}
-          </h1>
-
-          <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-3xl">
-            {article.shortIntro}
-          </p>
-        </motion.div>
-
-        <div className="mt-10">
-          <CorporateMediaFrame
-            src={article.coverImage.src}
-            alt={article.coverImage.alt}
-            focalPointClass={article.coverImage.focalPointClass || 'object-center'}
-            aspectClass="aspect-[16/9] max-h-[520px] w-full"
-            className="rounded-2xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] border border-white/10"
-            fallbackBrandId={article.brandId}
-            fallbackLabel={article.divisionName}
-            priority
-            parallax
-            hoverZoom={false}
-          />
-        </div>
-      </DarkSectionShell>
-
-      {/* WHITE SECTION: FULL ARTICLE CONTENT & PROJECT GALLERY */}
-      <WhiteSectionShell tint="pure">
-        <div className="max-w-4xl mx-auto space-y-12">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT_REVEAL}
-            transition={{ duration: 0.56, ease: EASE_CINEMATIC }}
-            className="space-y-5 text-base sm:text-[17px] leading-[1.8] text-neutral-700"
+        <div className="relative z-10 max-w-[1000px] mx-auto">
+          <PageLink
+            to="/news"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-white/85 hover:text-white transition-colors mb-5"
           >
-            {article.content.map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-          </motion.div>
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to All News</span>
+          </PageLink>
 
-          {article.keyHighlights && article.keyHighlights.length > 0 && (
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_REVEAL}
-              transition={{ duration: 0.56, delay: 0.08, ease: EASE_CINEMATIC }}
-              className="rounded-2xl bg-[#F5F5F5] border border-neutral-200 p-7 sm:p-8 space-y-4"
-            >
-              <h2 className="font-display text-lg font-bold text-[#111111]">
-                {article.highlightsHeading || 'Project & Operational Highlights'}
-              </h2>
-              <ul className="space-y-3">
-                {article.keyHighlights.map((highlight) => (
-                  <li key={highlight} className="flex items-start gap-3 text-sm text-neutral-700">
-                    <CheckCircle2
-                      className="w-4 h-4 text-[#E51B2A] mt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{highlight}</span>
-                  </li>
-                ))}
-              </ul>
-              {article.closingNote && (
-                <p className="pt-2 text-sm text-neutral-600 leading-relaxed">
-                  {article.closingNote}
-                </p>
-              )}
-            </motion.div>
-          )}
-
-          {/* Project Gallery */}
-          {article.gallery.length > 0 && (
-            <div className="pt-4 space-y-6">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#E51B2A]">
-                  Visual Documentation
-                </p>
-                <h2 className="font-display text-2xl font-bold text-[#111111]">
-                  Project Gallery
-                </h2>
+          <motion.article
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.58, ease: EASE_CINEMATIC }}
+            className="rounded-[20px] bg-[#f4f4f6] text-[#161616] border border-neutral-200/90 p-5 sm:p-8 lg:p-10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.28)]"
+          >
+            {/* 2-Column Editorial Header matching 360 News Design V1 */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+              <div className="md:col-span-6">
+                <div className="rounded-[14px] overflow-hidden bg-neutral-200 aspect-[16/10] shadow-sm">
+                  <img
+                    src={article.coverImage.src}
+                    alt={article.coverImage.alt}
+                    fetchPriority="high"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className={`w-full h-full object-cover ${
+                      article.coverImage.focalPointClass || 'object-center'
+                    }`}
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {article.gallery.map((media, idx) => (
-                  <button
-                    key={`${media.src}-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxMedia(media)}
-                    className="group text-left rounded-2xl overflow-hidden border border-neutral-200 bg-white shadow-sm hover:border-[#E51B2A]/50 hover:shadow-md transition-all cursor-pointer"
-                  >
-                    <CorporateMediaFrame
-                      src={media.src}
-                      alt={media.alt}
-                      focalPointClass={media.focalPointClass || 'object-center'}
-                      aspectClass="aspect-[16/10]"
-                      fallbackBrandId={article.brandId}
-                      fallbackLabel={article.divisionName}
+              <div className="md:col-span-6 space-y-3 text-left">
+                <h1 className="font-display text-[22px] sm:text-[26px] lg:text-[28px] font-bold text-[#161616] leading-[1.22]">
+                  {article.title}
+                </h1>
+
+                <p className="text-[12.5px] sm:text-[13.5px] font-medium text-[#44444a]">
+                  {article.publishedLabel}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                  <span className="inline-block px-4 py-1 rounded-full bg-[#e51b32] text-white font-display text-[11px] font-semibold tracking-wide">
+                    {article.category}
+                  </span>
+
+                  {sanitizeSafeUrl(article.logoUrl) ? (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-neutral-200 shadow-xs">
+                      <AutoFitLogo
+                        src={sanitizeSafeUrl(article.logoUrl)}
+                        alt={article.divisionName || article.title}
+                        className="h-5 max-w-[110px]"
+                      />
+                    </span>
+                  ) : article.brandId === '360' || article.brandId === '360-management' ? (
+                    <BrandWordmark360 tone="dark" size="xs" />
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700 font-display text-[11px] font-semibold">
+                      <BrandLogoMark
+                        brandId={article.brandId}
+                        customLightUrl={linkedBrand?.logoLightUrl}
+                        customDarkUrl={linkedBrand?.logoDarkUrl}
+                        altName={article.divisionName}
+                        tone="dark"
+                        className="w-4 h-4"
+                      />
+                      <span>{article.divisionName}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Full-Width Article Content with Clean Justified Margins */}
+            <div className="mt-7 sm:mt-8 space-y-4 text-[13.5px] sm:text-[15px] leading-[1.74] text-[#1f1f24] text-justify">
+              {bodyParagraphs.map((paragraph, idx) => (
+                <p
+                  key={idx}
+                  className={idx === 0 && article.subtitle ? 'font-semibold text-[#161616]' : ''}
+                >
+                  {paragraph}
+                </p>
+              ))}
+
+              {article.keyHighlights && article.keyHighlights.length > 0 && (
+                <div className="pt-2 space-y-2 text-left">
+                  <p className="font-semibold text-[#161616]">
+                    {article.highlightsHeading || 'Key Highlights:'}
+                  </p>
+                  <ul className="list-disc pl-6 space-y-1.5 text-[#1f1f24] text-justify">
+                    {article.keyHighlights.map((highlight) => (
+                      <li key={highlight}>{highlight}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {article.closingNote && <p>{article.closingNote}</p>}
+            </div>
+
+            {/* Optional Visual Gallery if article has multiple images */}
+            {article.gallery.length > 1 && (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_REVEAL}
+                transition={{ duration: 0.48, ease: EASE_CINEMATIC }}
+                className="mt-8 pt-6 border-t border-neutral-200 space-y-4"
+              >
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#161616]">
+                  Event &amp; Project Gallery
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {article.gallery.map((media, idx) => (
+                    <button
+                      key={`${media.src}-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxMedia(media)}
+                      className="group relative text-left rounded-xl overflow-hidden border border-neutral-200 bg-white shadow-xs hover:border-[#e51b32]/60 transition-all cursor-pointer"
                     >
+                      <div className="aspect-[16/10] overflow-hidden">
+                        <img
+                          src={media.src}
+                          alt={media.alt}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
+                            media.focalPointClass || 'object-center'
+                          }`}
+                        />
+                      </div>
                       <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm border border-white/25 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         <Expand className="w-3.5 h-3.5" aria-hidden="true" />
                       </span>
-                    </CorporateMediaFrame>
-                    {media.caption && (
-                      <div className="px-4 py-3 text-xs text-neutral-600 font-medium">
-                        {media.caption}
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                      {media.caption && (
+                        <div className="px-4 py-2.5 text-xs text-neutral-600 font-medium">
+                          {media.caption}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </motion.article>
         </div>
-      </WhiteSectionShell>
+      </section>
 
-      {/* DARK SECTION: RELATED JOURNAL ARTICLES */}
-      {relatedArticles.length > 0 && (
-        <DarkSectionShell variant="charcoal" className="py-16 lg:py-20">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <SectionHeader
-              eyebrow="Continue Reading"
-              title="Related Corporate Journal Entries"
-              tone="dark"
-            />
-            <PageLink
-              to="/news"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-[#F21F32] transition-colors shrink-0"
-            >
-              <span>View All Entries</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </PageLink>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
-            {relatedArticles.map((related) => (
-              <PageLink key={related.id} to={`/news/${related.slug}`} className="group">
-                <GlassCard className="h-full overflow-hidden flex flex-col justify-between">
-                  <div>
-                    <CorporateMediaFrame
-                      src={related.coverImage.src}
-                      alt={related.coverImage.alt}
-                      aspectClass="aspect-[16/10]"
-                      fallbackBrandId={related.brandId}
-                      fallbackLabel={related.divisionName}
-                    />
-                    <div className="p-5 space-y-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F21F32]">
-                        {related.category}
-                      </p>
-                      <h3 className="font-display text-base font-bold text-white leading-snug group-hover:text-[#F21F32] transition-colors">
-                        {related.title}
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="px-5 pb-5 pt-2 flex items-center justify-between text-xs text-neutral-400">
-                    <span>{related.publishedLabel}</span>
-                    <span className="inline-flex items-center gap-1 text-white group-hover:text-[#F21F32] font-semibold">
-                      Read More
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </GlassCard>
-              </PageLink>
-            ))}
-          </div>
-        </DarkSectionShell>
-      )}
+      {/* AUTO-SCROLLING MORE NEWS SECTION DIRECTLY UNDER INDIVIDUAL ARTICLE */}
+      <MoreNewsAutoSlider articles={moreNewsArticles} />
 
       {/* Gallery Lightbox Modal */}
       <AnimatePresence>
@@ -353,7 +503,7 @@ export const NewsDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setLightboxMedia(null)}
                 aria-label="Close image preview"
-                className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white flex items-center justify-center hover:bg-[#E51B2A] transition-colors cursor-pointer"
+                className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-[#e51b32] text-white flex items-center justify-center hover:bg-[#c81529] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -374,7 +524,7 @@ export const NewsDetailPage: React.FC = () => {
       </AnimatePresence>
 
       {/* CONTACT ENQUIRY */}
-      <EnquirySection compact />
+      <EnquirySection />
     </>
   );
 };

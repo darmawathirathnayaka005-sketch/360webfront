@@ -1,9 +1,10 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CmsProvider } from './context/CmsContext';
 import { Layout } from './components/Layout';
+import { BrandLoader } from './components/BrandLoader';
 import { HomePage } from './pages/HomePage';
 
 // Route-level code splitting for faster mobile & desktop initial load
@@ -26,21 +27,36 @@ const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
 
-const RouteFallback: React.FC = () => (
-  <div className="min-h-[65vh] bg-[#080808] flex items-center justify-center px-6">
-    <div className="flex flex-col items-center gap-3">
-      <span className="w-8 h-8 rounded-full border-2 border-[#e51b32]/30 border-t-[#e51b32] animate-spin" />
-    </div>
-  </div>
-);
-
 export default function App() {
+  const [showIntroLoader, setShowIntroLoader] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShowIntroLoader(false);
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <CmsProvider>
+          <AnimatePresence>
+            {showIntroLoader && (
+              <motion.div
+                key="app-intro-loader"
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed inset-0 z-[80]"
+              >
+                <BrandLoader variant="splash" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <BrowserRouter>
-            <Suspense fallback={<RouteFallback />}>
+            <Suspense fallback={<BrandLoader variant="route" />}>
               <Routes>
                 <Route path="/" element={<Layout />}>
                   <Route index element={<HomePage />} />
