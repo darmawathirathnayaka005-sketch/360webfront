@@ -11,7 +11,7 @@ import { BrandsPage } from './pages/BrandsPage';
 import { NewsPage } from './pages/NewsPage';
 import { NewsDetailPage } from './pages/NewsDetailPage';
 
-// Secondary utility routes remain code-split
+// Secondary utility public routes
 const BrandDetailPage = lazy(() =>
   import('./pages/BrandDetailPage').then((m) => ({ default: m.BrandDetailPage }))
 );
@@ -55,6 +55,7 @@ export default function App() {
 
           <BrowserRouter>
             <Routes>
+              {/* Public 360 Management Corporate Website Routes (Zero Admin Routes Exposed) */}
               <Route path="/" element={<Layout />}>
                 <Route index element={<HomePage />} />
                 <Route path="about" element={<AboutPage />} />

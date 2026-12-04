@@ -26,6 +26,7 @@ import { useCms } from '../context/CmsContext';
 import type { ClientEntity } from '../data/clients';
 import { getBrandSlidePageCount, getNextBrandSlidePage } from '../services/brandService';
 import { computeEffectiveStats, sanitizeSafeUrl } from '../utils/cmsHelpers';
+import { RichTextContent } from '../utils/richText';
 import {
   AnimatedStatValue,
   EASE_CINEMATIC,
@@ -73,7 +74,7 @@ export const HeroSection: React.FC = () => {
         transition={{ duration: 0.76, delay: 0.14, ease: EASE_CINEMATIC }}
         className="hidden md:block absolute right-[5%] top-[24%] z-10 text-right text-[14px] leading-[1.6] text-white/90 max-w-[330px]"
       >
-        {hero.introParagraph}
+        <RichTextContent text={hero.introParagraph} />
       </motion.p>
 
       {/* Bottom-Left Content */}
@@ -198,7 +199,9 @@ export const HeroSection: React.FC = () => {
                   />
                 )}
               </div>
-              <p className="text-sm text-neutral-300 leading-relaxed">{story.description}</p>
+              <p className="text-sm text-neutral-300 leading-relaxed">
+                <RichTextContent text={story.description} />
+              </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <PageLink
                   to="/about"
@@ -285,7 +288,7 @@ export const WhoWeAreSection: React.FC = () => {
                 viewport={VIEWPORT_REVEAL}
                 transition={{ duration: 0.52, delay: 0.08 * (idx + 1), ease: EASE_CINEMATIC }}
               >
-                {paragraph}
+                <RichTextContent text={paragraph} />
               </motion.p>
             ))}
           </div>
@@ -579,7 +582,7 @@ export const EcosystemSection: React.FC = () => {
           transition={{ duration: 0.56, delay: 0.12, ease: EASE_CINEMATIC }}
           className="text-[12px] sm:text-[13px] leading-[1.7] text-[#dddddd] max-w-[740px] mx-auto"
         >
-          {cms.settings.ecosystemSection.description}
+          <RichTextContent text={cms.settings.ecosystemSection.description} />
         </motion.p>
       </div>
     </section>
@@ -630,7 +633,7 @@ export const WhyChooseUsSection: React.FC = () => {
           transition={{ duration: 0.52, delay: 0.12, ease: EASE_CINEMATIC }}
           className="text-[13px] leading-[1.6] text-[#555555] max-w-[600px] mx-auto"
         >
-          {why.description}
+          <RichTextContent text={why.description} />
         </motion.p>
 
         {/* Signature Horizontal Red Stats Bar (Editable from CMS Backend) */}
@@ -986,7 +989,7 @@ const FeedbackMarqueeCard: React.FC<{
               {item.company}
             </h3>
             <p className="mt-3 text-[11.5px] sm:text-[12px] leading-[1.64] text-[#444444] text-justify">
-              {item.quote}
+              <RichTextContent text={item.quote} />
             </p>
           </div>
 

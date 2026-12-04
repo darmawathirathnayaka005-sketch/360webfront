@@ -6,6 +6,8 @@ import { PageLink } from '../components/PageLink';
 import { EnquirySection } from '../components/EnquirySection';
 import { EASE_CINEMATIC, EASE_HOVER, VIEWPORT_REVEAL } from '../components/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
+import { filterNewsByCategory } from '../utils/cmsHelpers';
+import { RichTextContent } from '../utils/richText';
 
 const INITIAL_GRID_COUNT = 4;
 const LOAD_MORE_STEP = 4;
@@ -13,6 +15,7 @@ const LOAD_MORE_STEP = 4;
 export const NewsPage: React.FC = () => {
   const { cms } = useCms();
   const prefersReduced = useReducedMotion();
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [visibleGridCount, setVisibleGridCount] = useState<number>(INITIAL_GRID_COUNT);
 
   const publishedArticles = useMemo(
@@ -21,7 +24,14 @@ export const NewsPage: React.FC = () => {
   );
 
   const featuredArticle = publishedArticles[0] || null;
-  const allGridArticles = useMemo(() => publishedArticles.slice(1), [publishedArticles]);
+  const allGridArticles = useMemo(() => {
+    const rest = publishedArticles.slice(1);
+    if (selectedCategory === 'All') return rest;
+    return filterNewsByCategory(publishedArticles, selectedCategory).filter(
+      (a) => !featuredArticle || a.id !== featuredArticle.id
+    );
+  }, [publishedArticles, selectedCategory, featuredArticle]);
+
   const visibleGridArticles = useMemo(
     () => allGridArticles.slice(0, visibleGridCount),
     [allGridArticles, visibleGridCount]
@@ -70,24 +80,24 @@ export const NewsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: EASE_CINEMATIC }}
             >
-              <div className="rounded-[18px] bg-white border border-neutral-200/90 shadow-[0_18px_46px_-14px_rgba(0,0,0,0.2)] p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+              <div className="group rounded-[16px] sm:rounded-[18px] bg-white border border-neutral-200/90 shadow-[0_18px_46px_-14px_rgba(0,0,0,0.2)] p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-center">
                 <div className="lg:col-span-6">
-                  <div className="rounded-[14px] overflow-hidden bg-neutral-100 aspect-[4/3] lg:aspect-[1.06/1]">
+                  <div className="rounded-[12px] sm:rounded-[14px] overflow-hidden bg-neutral-100 aspect-[4/3] lg:aspect-[1.06/1]">
                     <img
                       src={featuredArticle.coverImage.src}
                       alt={featuredArticle.coverImage.alt}
                       fetchPriority="high"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className={`w-full h-full object-cover ${
+                      className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] group-active:scale-[1.02] ${
                         featuredArticle.coverImage.focalPointClass || 'object-center'
                       }`}
                     />
                   </div>
                 </div>
 
-                <div className="lg:col-span-6 flex flex-col justify-center space-y-3 text-left">
-                  <h1 className="font-display text-[22px] sm:text-[26px] lg:text-[28px] font-bold text-[#161616] leading-[1.22]">
+                <div className="lg:col-span-6 flex flex-col justify-center space-y-2.5 sm:space-y-3 text-left">
+                  <h1 className="font-display text-[20px] sm:text-[26px] lg:text-[28px] font-bold text-[#161616] leading-[1.24]">
                     {featuredArticle.title}
                   </h1>
 
@@ -95,15 +105,23 @@ export const NewsPage: React.FC = () => {
                     {featuredArticle.publishedLabel}
                   </p>
 
-                  <div>
-                    <span className="inline-block px-4 py-1 rounded-full bg-[#e51b32] text-white font-display text-[11px] font-semibold tracking-wide">
-                      {featuredArticle.category}
-                    </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(featuredArticle.categories && featuredArticle.categories.length > 0
+                      ? featuredArticle.categories
+                      : [featuredArticle.category]
+                    ).map((cat) => (
+                      <span
+                        key={cat}
+                        className="inline-block px-4 py-1 rounded-full bg-[#e51b32] text-white font-display text-[11px] font-semibold tracking-wide"
+                      >
+                        {cat}
+                      </span>
+                    ))}
                   </div>
 
                   {featuredArticle.subtitle && (
                     <p className="pt-2 text-[13.5px] sm:text-[14px] font-semibold text-[#161616] leading-snug text-justify">
-                      {featuredArticle.subtitle}
+                      <RichTextContent text={featuredArticle.subtitle} />
                     </p>
                   )}
 
@@ -116,7 +134,9 @@ export const NewsPage: React.FC = () => {
                       )
                       .slice(0, 3)
                       .map((paragraph, idx) => (
-                        <p key={idx}>{paragraph}</p>
+                        <p key={idx}>
+                          <RichTextContent text={paragraph} />
+                        </p>
                       ))}
                   </div>
                 </div>
@@ -129,6 +149,42 @@ export const NewsPage: React.FC = () => {
       {/* 2-COLUMN EDITORIAL NEWS GRID + INCREMENTAL "READ ALL ARTICLES" (+4 AT A TIME) */}
       <section className="bg-white text-[#161616] pt-4 sm:pt-6 pb-16 sm:pb-20 px-4 sm:px-[5.5%]">
         <div className="max-w-[1040px] mx-auto">
+          {cms.newsCategories.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('All');
+                  setVisibleGridCount(INITIAL_GRID_COUNT);
+                }}
+                className={`px-4 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                  selectedCategory === 'All'
+                    ? 'bg-[#e51b32] border-[#e51b32] text-white'
+                    : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                }`}
+              >
+                All News
+              </button>
+              {cms.newsCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat.label);
+                    setVisibleGridCount(INITIAL_GRID_COUNT);
+                  }}
+                  className={`px-4 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                    selectedCategory === cat.label
+                      ? 'bg-[#e51b32] border-[#e51b32] text-white'
+                      : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             {visibleGridArticles.map((article, idx) => (
               <motion.div
@@ -170,20 +226,28 @@ export const NewsPage: React.FC = () => {
                       {article.publishedLabel}
                     </p>
 
-                    <div className="mt-2">
-                      <span className="inline-block px-4 py-0.5 rounded-full bg-[#e51b32] text-white font-display text-[10.5px] font-semibold">
-                        {article.category}
-                      </span>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {(article.categories && article.categories.length > 0
+                        ? article.categories
+                        : [article.category]
+                      ).map((cat) => (
+                        <span
+                          key={cat}
+                          className="inline-block px-3.5 py-0.5 rounded-full bg-[#e51b32] text-white font-display text-[10.5px] font-semibold"
+                        >
+                          {cat}
+                        </span>
+                      ))}
                     </div>
 
                     {article.subtitle && (
                       <p className="mt-3.5 text-[12.5px] sm:text-[13px] font-semibold text-[#161616] leading-snug text-justify">
-                        {article.subtitle}
+                        <RichTextContent text={article.subtitle} />
                       </p>
                     )}
 
                     <p className="mt-2 text-[12px] sm:text-[12.5px] text-[#3a3a40] leading-[1.65] text-justify">
-                      {article.shortIntro}
+                      <RichTextContent text={article.shortIntro} />
                     </p>
                   </div>
 
@@ -222,3 +286,4 @@ export const NewsPage: React.FC = () => {
     </>
   );
 };
+

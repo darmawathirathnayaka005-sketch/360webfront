@@ -9,6 +9,7 @@ import { BrandLogoMark } from '../components/BrandMarks';
 import { CorporateMediaFrame } from '../components/CorporateMediaFrame';
 import { EnquirySection } from '../components/EnquirySection';
 import { RedShineServiceCard } from '../components/RedShineServiceCard';
+import { RichTextContent } from '../utils/richText';
 import {
   DarkSectionShell,
   GlassCard,
@@ -23,7 +24,7 @@ export const BrandDetailPage: React.FC = () => {
   const brand = cms.brands.find((item) => item.slug === brandSlug);
 
   if (!brand && isLoaded) {
-    return <Navigate to="/site/brands" replace />;
+    return <Navigate to="/brands" replace />;
   }
 
   if (!brand) {
@@ -42,9 +43,12 @@ export const BrandDetailPage: React.FC = () => {
   const brandNews = cms.news
     .filter(
       (article) =>
-        article.brandId === brand.id ||
-        article.brandId === brand.slug ||
-        article.divisionName.toLowerCase().includes(brand.name.toLowerCase())
+        article.isPublished !== false &&
+        (article.brandId === brand.id ||
+          article.brandId === brand.slug ||
+          (Array.isArray(article.brandIds) &&
+            (article.brandIds.includes(brand.id) || article.brandIds.includes(brand.slug))) ||
+          article.divisionName.toLowerCase().includes(brand.name.toLowerCase()))
     )
     .slice(0, 3);
 
@@ -54,7 +58,7 @@ export const BrandDetailPage: React.FC = () => {
         title={`${brand.name} — ${brand.shortCategory} | ${cms.settings.company.name}`}
         description={`${brand.name} is a specialized operating brand of ${cms.settings.company.name} delivering ${brand.shortCategory.toLowerCase()}. ${brand.summary}`}
         canonicalPath={brand.seo?.canonicalPath || `/brands/${brand.slug}`}
-        ogImage={brand.bannerImage.src}
+        ogImage={brand.seo?.ogImageUrl || brand.bannerImage.src}
         seo={brand.seo}
         structuredData={{
           '@context': 'https://schema.org',
@@ -95,8 +99,12 @@ export const BrandDetailPage: React.FC = () => {
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-white">
               {brand.name}
             </h1>
-            <p className="font-display text-xl text-neutral-200 font-medium">{brand.tagline}</p>
-            <p className="text-base text-neutral-300 leading-relaxed max-w-2xl">{brand.overview}</p>
+            <p className="font-display text-xl text-neutral-200 font-medium">
+              <RichTextContent text={brand.tagline} />
+            </p>
+            <p className="text-base text-neutral-300 leading-relaxed max-w-2xl">
+              <RichTextContent text={brand.overview} />
+            </p>
             <div className="pt-2 flex flex-wrap gap-4">
               <a
                 href="#contact"
@@ -168,7 +176,7 @@ export const BrandDetailPage: React.FC = () => {
                       className="w-4 h-4 text-[#E51B2A] mt-0.5 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>{outcome}</span>
+                    <RichTextContent text={outcome} />
                   </li>
                 ))}
               </ul>
@@ -182,7 +190,7 @@ export const BrandDetailPage: React.FC = () => {
                 {brand.idealFor.map((item) => (
                   <li key={item} className="flex items-start gap-3 text-sm text-neutral-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#E51B2A] mt-2 shrink-0" />
-                    <span>{item}</span>
+                    <RichTextContent text={item} />
                   </li>
                 ))}
               </ul>

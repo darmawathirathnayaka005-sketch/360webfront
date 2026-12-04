@@ -4,6 +4,7 @@ import type {
   CmsBrandEntity,
   CmsNewsArticle,
   CmsPublicData,
+  EnquiryRecord,
   FeedbackEntity,
   NewsCategoryEntity,
   PageSeoRecord,
@@ -151,6 +152,29 @@ function getSupabasePublicReaderClient(): SupabaseClient | null {
 function fromBrandRow(r: Record<string, unknown>, idx: number): CmsBrandEntity {
   const group =
     r.brand_group === 'creative' ? 'creative' : r.brand_group === 'corporate' ? 'corporate' : 'other';
+  const rawSeo =
+    r.seo && typeof r.seo === 'object' ? { ...(r.seo as Record<string, unknown>) } : {};
+  const portfolioBullets = Array.isArray(rawSeo._portfolioBullets)
+    ? (rawSeo._portfolioBullets as string[])
+    : Array.isArray(r.portfolio_bullets)
+      ? (r.portfolio_bullets as string[])
+      : undefined;
+  const exploreLabel =
+    typeof rawSeo._exploreLabel === 'string'
+      ? rawSeo._exploreLabel
+      : r.explore_label
+        ? String(r.explore_label)
+        : undefined;
+  const externalUrl =
+    typeof rawSeo._externalUrl === 'string'
+      ? rawSeo._externalUrl
+      : r.external_url
+        ? String(r.external_url)
+        : undefined;
+  delete rawSeo._portfolioBullets;
+  delete rawSeo._exploreLabel;
+  delete rawSeo._externalUrl;
+
   return {
     id: String(r.id),
     slug: String(r.slug),
@@ -166,6 +190,9 @@ function fromBrandRow(r: Record<string, unknown>, idx: number): CmsBrandEntity {
     capabilities: Array.isArray(r.capabilities) ? (r.capabilities as CmsBrandEntity['capabilities']) : [],
     keyOutcomes: Array.isArray(r.key_outcomes) ? (r.key_outcomes as string[]) : [],
     idealFor: Array.isArray(r.ideal_for) ? (r.ideal_for as string[]) : [],
+    portfolioBullets,
+    exploreLabel,
+    externalUrl,
     accentTint: String(r.accent_tint || '#E51B2A'),
     logoLightUrl: r.logo_light_url ? String(r.logo_light_url) : undefined,
     logoDarkUrl: r.logo_dark_url ? String(r.logo_dark_url) : undefined,
@@ -175,7 +202,7 @@ function fromBrandRow(r: Record<string, unknown>, idx: number): CmsBrandEntity {
       focalPointClass: String(r.banner_focal_point || 'object-center'),
     },
     gallery: Array.isArray(r.gallery) ? (r.gallery as CmsBrandEntity['gallery']) : [],
-    seo: r.seo && typeof r.seo === 'object' ? (r.seo as CmsBrandEntity['seo']) : {},
+    seo: rawSeo as CmsBrandEntity['seo'],
     displayOrder: typeof r.display_order === 'number' ? r.display_order : idx + 1,
     isActive: r.is_active !== false,
   };
@@ -188,15 +215,28 @@ function fromNewsRow(r: Record<string, unknown>): CmsNewsArticle {
     typeof rawSeo._logoUrl === 'string' && rawSeo._logoUrl.trim()
       ? rawSeo._logoUrl.trim()
       : undefined;
+  const embeddedBrandIds = Array.isArray(rawSeo._brandIds)
+    ? (rawSeo._brandIds as string[]).filter(Boolean)
+    : undefined;
+  const embeddedCategories = Array.isArray(rawSeo._categories)
+    ? (rawSeo._categories as string[]).filter(Boolean)
+    : undefined;
   delete rawSeo._logoUrl;
+  delete rawSeo._brandIds;
+  delete rawSeo._categories;
+
+  const primaryCategory = String(r.category || 'Corporate Structure');
+  const primaryBrandId = String(r.brand_id || '360');
 
   return {
     id: String(r.id),
     slug: String(r.slug),
     title: String(r.title),
-    category: String(r.category || 'Corporate Structure'),
+    category: primaryCategory,
+    categories: embeddedCategories && embeddedCategories.length > 0 ? embeddedCategories : [primaryCategory],
     divisionName: String(r.division_name || '360 Management'),
-    brandId: String(r.brand_id || '360'),
+    brandId: primaryBrandId,
+    brandIds: embeddedBrandIds && embeddedBrandIds.length > 0 ? embeddedBrandIds : [primaryBrandId],
     logoUrl: embeddedLogo,
     publishedAt: String(r.published_at || '2026-01-01'),
     publishedLabel: String(r.published_label || 'Official Group Briefing'),
@@ -430,3 +470,5 @@ export async function forwardPublicEnquiryToBackendApi(
     return null;
   }
 }
+
+

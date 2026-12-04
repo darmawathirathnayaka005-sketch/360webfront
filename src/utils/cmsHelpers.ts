@@ -198,6 +198,20 @@ export function resolveSeoMeta(
   };
 }
 
+/**
+ * Extracts a clean verification token whether the admin pasted just the code
+ * or the entire `<meta name="google-site-verification" content="..." />` snippet.
+ */
+export function extractSiteVerificationToken(rawValue: string | undefined): string {
+  const trimmed = String(rawValue || '').trim();
+  if (!trimmed) return '';
+  const contentMatch = trimmed.match(/content\s*=\s*["']([^"']+)["']/i);
+  if (contentMatch && contentMatch[1]) {
+    return contentMatch[1].trim().slice(0, 200);
+  }
+  return trimmed.replace(/[<>"'`]/g, '').trim().slice(0, 200);
+}
+
 export function filterBrandsByCategory(
   brands: CmsBrandEntity[],
   categoryId: string
@@ -215,5 +229,24 @@ export function filterNewsByCategory(
 ): CmsNewsArticle[] {
   const published = articles.filter((a) => a.isPublished !== false);
   if (!categoryLabel || categoryLabel === 'All') return published;
-  return published.filter((a) => a.category.toLowerCase() === categoryLabel.toLowerCase());
+  const target = categoryLabel.toLowerCase();
+  return published.filter(
+    (a) =>
+      a.category.toLowerCase() === target ||
+      (Array.isArray(a.categories) && a.categories.some((c) => c.toLowerCase() === target))
+  );
 }
+
+export function filterNewsByBrand(
+  articles: CmsNewsArticle[],
+  brandId: string
+): CmsNewsArticle[] {
+  const published = articles.filter((a) => a.isPublished !== false);
+  if (!brandId || brandId === 'all') return published;
+  return published.filter(
+    (a) =>
+      a.brandId === brandId ||
+      (Array.isArray(a.brandIds) && a.brandIds.includes(brandId))
+  );
+}
+

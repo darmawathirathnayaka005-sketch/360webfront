@@ -157,7 +157,7 @@ export const Footer: React.FC = () => {
         <div className="pt-5 border-t border-white/15 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3 text-[11px] text-neutral-400">
           <span className="hidden md:block" aria-hidden="true" />
           <span className="text-center md:col-start-2">{company.copyrightText}</span>
-          <div className="flex items-center justify-center md:justify-end gap-5 shrink-0">
+          <div className="flex items-center justify-center md:justify-end shrink-0">
             <button
               type="button"
               onClick={openCookieSettingsModal}

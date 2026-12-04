@@ -33,8 +33,9 @@ function checkEnquiryRateLimit(ip: string): boolean {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Strictly public-only Express API for the 360 Management Corporate Frontend.
- * Contains ZERO admin authentication, ZERO CMS write/upload endpoints, and ZERO credential access.
+ * Strictly public-only Express API for 360management.lk:
+ * - Zero admin routes, zero user accounts, zero file uploads.
+ * - Reads public CMS state via external standalone backend or read-only Supabase.
  */
 export function createApiApp(): express.Express {
   const app = express();
@@ -45,14 +46,10 @@ export function createApiApp(): express.Express {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
-  app.use(express.json({ limit: '100kb' }));
-
-  /* ------------------------------------------------------------------------ */
-  /* PUBLIC READ-ONLY & ENQUIRY ROUTES                                        */
-  /* ------------------------------------------------------------------------ */
+  app.use(express.json({ limit: '512kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: '360-management-web' });
+    res.json({ ok: true, service: '360-management-public-frontend' });
   });
 
   app.get('/api/cms/bootstrap', async (_req, res) => {
@@ -102,32 +99,6 @@ export function createApiApp(): express.Express {
     const referenceId = `ENQ-${Date.now().toString(36).toUpperCase()}-${randomSuffix}`;
     const id = crypto.randomUUID();
 
-    // 1. Insert directly into Supabase corporate_enquiries (appears live in CMS Backend Enquiries tab)
-    const insertedSupabase = await insertPublicEnquiryToSupabase({
-      id,
-      referenceId,
-      fullName,
-      companyName,
-      corporateEmail,
-      phoneNumber,
-      interestedService,
-      message,
-      source: '360-management-web',
-      submittedAtIso: nowIso,
-    });
-
-    if (insertedSupabase) {
-      res.status(201).json({
-        success: true,
-        id,
-        referenceId,
-        submittedAtIso: nowIso,
-        storageMode: 'backend',
-      });
-      return;
-    }
-
-    // 2. Fallback: forward to configured CMS_BACKEND_URL if Supabase key is not set on frontend
     const forwarded = await forwardPublicEnquiryToBackendApi({
       fullName,
       companyName,
@@ -137,28 +108,44 @@ export function createApiApp(): express.Express {
       message,
     });
 
-    if (forwarded) {
-      res.status(201).json({
-        success: true,
-        id,
-        referenceId: forwarded.referenceId || referenceId,
-        submittedAtIso: forwarded.submittedAtIso || nowIso,
-        storageMode: 'backend',
-      });
-      return;
-    }
+    const insertedSupabase = await insertPublicEnquiryToSupabase({
+      id,
+      referenceId: forwarded?.referenceId || referenceId,
+      fullName,
+      companyName,
+      corporateEmail,
+      phoneNumber,
+      interestedService,
+      message,
+      source: '360-management-web',
+      submittedAtIso: forwarded?.submittedAtIso || nowIso,
+    });
 
-    // 3. Graceful acceptance for preview environments without external DB keys configured
     res.status(201).json({
       success: true,
       id,
-      referenceId,
-      submittedAtIso: nowIso,
-      storageMode: 'backend',
+      referenceId: forwarded?.referenceId || referenceId,
+      submittedAtIso: forwarded?.submittedAtIso || nowIso,
+      storageMode: forwarded ? 'external-backend' : insertedSupabase ? 'supabase' : 'queued',
     });
   });
 
-  // Dynamic XML Sitemap reflecting every active brand and published news article from the CMS
+  app.get('/robots.txt', async (_req, res) => {
+    await ensurePublicCmsLoaded();
+    const cms = getPublicCmsPayload();
+    const origin = (cms.settings.company.siteOrigin || 'https://360management.lk').replace(
+      /\/+$/,
+      ''
+    );
+    const extra = (cms.settings.seoIntegration?.robotsTxtExtra || '').trim();
+    const lines = ['User-agent: *', 'Allow: /', `Sitemap: ${origin}/sitemap.xml`];
+    if (extra) {
+      lines.push('', extra);
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(lines.join('\n') + '\n');
+  });
+
   app.get('/sitemap.xml', async (_req, res) => {
     await ensurePublicCmsLoaded();
     const cms = getPublicCmsPayload();
@@ -166,47 +153,125 @@ export function createApiApp(): express.Express {
       /\/+$/,
       ''
     );
+    const todayDate = (cms.updatedAtIso || new Date().toISOString()).slice(0, 10);
 
-    const urlEntries = new Map<string, { priority: string; changefreq: string }>();
+    const resolveFullMedia = (url?: string): string | undefined => {
+      if (!url) return undefined;
+      if (/^https?:\/\//i.test(url)) return url;
+      return `${origin}${url.startsWith('/') ? url : `/${url}`}`;
+    };
+
+    const urlEntries = new Map<
+      string,
+      { priority: string; changefreq: string; lastmod: string; image?: string; imageTitle?: string }
+    >();
+
     const baseRoutes = [
-      { path: '/', priority: '1.0', changefreq: 'weekly' },
-      { path: '/news', priority: '0.9', changefreq: 'weekly' },
-      { path: '/brands', priority: '0.9', changefreq: 'weekly' },
-      { path: '/about', priority: '0.8', changefreq: 'monthly' },
-      { path: '/contact', priority: '0.8', changefreq: 'monthly' },
-      { path: '/clients', priority: '0.7', changefreq: 'monthly' },
+      {
+        path: '/',
+        priority: '1.0',
+        changefreq: 'weekly',
+        image: resolveFullMedia(cms.settings.homeHero.heroImageUrl),
+        imageTitle: cms.settings.company.name,
+      },
+      {
+        path: '/news',
+        priority: '0.9',
+        changefreq: 'daily',
+        image: resolveFullMedia(cms.settings.pageHeroes.news.bannerImageUrl),
+        imageTitle: cms.settings.pageHeroes.news.title,
+      },
+      {
+        path: '/brands',
+        priority: '0.9',
+        changefreq: 'weekly',
+        image: resolveFullMedia(cms.settings.pageHeroes.brands.bannerImageUrl),
+        imageTitle: cms.settings.pageHeroes.brands.title,
+      },
+      {
+        path: '/about',
+        priority: '0.8',
+        changefreq: 'monthly',
+        image: resolveFullMedia(cms.settings.pageHeroes.about.bannerImageUrl),
+        imageTitle: cms.settings.pageHeroes.about.title,
+      },
+      {
+        path: '/contact',
+        priority: '0.8',
+        changefreq: 'monthly',
+        image: resolveFullMedia(cms.settings.pageHeroes.contact.bannerImageUrl),
+        imageTitle: cms.settings.pageHeroes.contact.title,
+      },
+      {
+        path: '/clients',
+        priority: '0.7',
+        changefreq: 'monthly',
+        image: resolveFullMedia(cms.settings.pageHeroes.clients.bannerImageUrl),
+        imageTitle: cms.settings.pageHeroes.clients.title,
+      },
     ];
 
     for (const r of baseRoutes) {
-      urlEntries.set(r.path, { priority: r.priority, changefreq: r.changefreq });
+      const seoMatch = cms.pageSeo.find((p) => normalizeRoutePath(p.routePath) === r.path);
+      if (seoMatch?.robots?.toLowerCase().includes('noindex')) continue;
+      urlEntries.set(r.path, {
+        priority: r.priority,
+        changefreq: r.changefreq,
+        lastmod: todayDate,
+        image: resolveFullMedia(seoMatch?.ogImageUrl) || r.image,
+        imageTitle: seoMatch?.metaTitle || r.imageTitle,
+      });
     }
+
     for (const brand of cms.brands) {
+      if (brand.seo?.robots?.toLowerCase().includes('noindex')) continue;
       const pathStr = normalizeRoutePath(brand.seo?.canonicalPath || `/brands/${brand.slug}`);
-      urlEntries.set(pathStr, { priority: '0.85', changefreq: 'monthly' });
+      urlEntries.set(pathStr, {
+        priority: '0.85',
+        changefreq: 'monthly',
+        lastmod: todayDate,
+        image: resolveFullMedia(brand.seo?.ogImageUrl || brand.bannerImage?.src),
+        imageTitle: brand.name,
+      });
     }
+
     for (const article of cms.news) {
+      if (article.seo?.robots?.toLowerCase().includes('noindex')) continue;
       const pathStr = normalizeRoutePath(article.seo?.canonicalPath || `/news/${article.slug}`);
-      urlEntries.set(pathStr, { priority: '0.8', changefreq: 'monthly' });
+      urlEntries.set(pathStr, {
+        priority: '0.8',
+        changefreq: 'monthly',
+        lastmod: (article.publishedAt || todayDate).slice(0, 10),
+        image: resolveFullMedia(article.seo?.ogImageUrl || article.coverImage?.src),
+        imageTitle: article.title,
+      });
     }
 
     const xmlRows = Array.from(urlEntries.entries())
-      .map(
-        ([routePath, cfg]) => `  <url>
+      .map(([routePath, cfg]) => {
+        const imageBlock = cfg.image
+          ? `\n    <image:image>\n      <image:loc>${escapeXmlAttr(cfg.image)}</image:loc>${
+              cfg.imageTitle ? `\n      <image:title>${escapeXmlAttr(cfg.imageTitle)}</image:title>` : ''
+            }\n    </image:image>`
+          : '';
+        return `  <url>
     <loc>${escapeXmlAttr(`${origin}${routePath}`)}</loc>
+    <lastmod>${escapeXmlAttr(cfg.lastmod)}</lastmod>
     <changefreq>${cfg.changefreq}</changefreq>
-    <priority>${cfg.priority}</priority>
-  </url>`
-      )
+    <priority>${cfg.priority}</priority>${imageBlock}
+  </url>`;
+      })
       .join('\n');
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${xmlRows}
 </urlset>`);
   });
 
-  // Catch any unknown /api/* route (including removed /api/admin/* paths) as strict JSON 404
+  // Strict JSON 404 on any unknown /api/* route (including any /api/admin/* probes)
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
   });

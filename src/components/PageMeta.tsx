@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { useCms } from '../context/CmsContext';
 import type { SeoFields } from '../types/cms';
-import { resolveSeoMeta, stripSitePrefix } from '../utils/cmsHelpers';
+import {
+  extractSiteVerificationToken,
+  resolveSeoMeta,
+  stripSitePrefix,
+} from '../utils/cmsHelpers';
 
 interface PageMetaProps {
   title: string;
@@ -70,10 +74,24 @@ export const PageMeta: React.FC<PageMetaProps> = ({
       upsertMetaTag('name', 'keywords', resolved.keywords);
     }
 
+    const googleToken = extractSiteVerificationToken(
+      cms.settings.seoIntegration?.googleSiteVerification
+    );
+    if (googleToken) {
+      upsertMetaTag('name', 'google-site-verification', googleToken);
+    }
+    const bingToken = extractSiteVerificationToken(
+      cms.settings.seoIntegration?.bingSiteVerification
+    );
+    if (bingToken) {
+      upsertMetaTag('name', 'msvalidate.01', bingToken);
+    }
+
     upsertMetaTag('property', 'og:title', resolved.ogTitle || fullTitle);
     upsertMetaTag('property', 'og:description', resolved.ogDescription || resolved.description);
     upsertMetaTag('property', 'og:type', ogType);
     upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
     upsertMetaTag('name', 'twitter:title', resolved.ogTitle || fullTitle);
     upsertMetaTag('name', 'twitter:description', resolved.ogDescription || resolved.description);
 
@@ -82,6 +100,7 @@ export const PageMeta: React.FC<PageMetaProps> = ({
         ? resolved.ogImage
         : `${origin}${resolved.ogImage}`;
       upsertMetaTag('property', 'og:image', fullImageUrl);
+      upsertMetaTag('name', 'twitter:image', fullImageUrl);
     }
 
     const scriptId = 'page-level-jsonld';
@@ -97,7 +116,20 @@ export const PageMeta: React.FC<PageMetaProps> = ({
     } else if (existingScript) {
       existingScript.remove();
     }
-  }, [title, description, canonicalPath, ogType, ogImage, seo, structuredData, cms.pageSeo, cms.settings.company.name, cms.settings.company.siteOrigin]);
+  }, [
+    title,
+    description,
+    canonicalPath,
+    ogType,
+    ogImage,
+    seo,
+    structuredData,
+    cms.pageSeo,
+    cms.settings.company.name,
+    cms.settings.company.siteOrigin,
+    cms.settings.seoIntegration,
+  ]);
 
   return null;
 };
+

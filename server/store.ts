@@ -7,13 +7,13 @@ import {
   getServerSupabaseConfig,
 } from './supabaseServer';
 
-let cachedPublicCms: CmsPublicData | null = null;
+let cachedPublicCms: CmsPublicData = buildDefaultPublicCmsData();
 let lastRemoteRefreshMs = 0;
 let activeRefreshPromise: Promise<CmsPublicData> | null = null;
 
 const REMOTE_CACHE_TTL_MS = 15_000;
 
-function mergePublicCmsWithDefaults(partial: Partial<CmsPublicData>): CmsPublicData {
+export function mergePublicCmsWithDefaults(partial: Partial<CmsPublicData>): CmsPublicData {
   const fresh = buildDefaultPublicCmsData();
   return {
     settings: {
@@ -21,6 +21,17 @@ function mergePublicCmsWithDefaults(partial: Partial<CmsPublicData>): CmsPublicD
       ...(partial.settings ?? {}),
       company: { ...fresh.settings.company, ...(partial.settings?.company ?? {}) },
       branding: { ...fresh.settings.branding, ...(partial.settings?.branding ?? {}) },
+      seoIntegration: {
+        ...fresh.settings.seoIntegration,
+        ...(partial.settings?.seoIntegration ?? {}),
+      },
+      brandTabletShowcase: {
+        ...fresh.settings.brandTabletShowcase,
+        ...(partial.settings?.brandTabletShowcase ?? {}),
+        ads: Array.isArray(partial.settings?.brandTabletShowcase?.ads)
+          ? partial.settings.brandTabletShowcase.ads
+          : fresh.settings.brandTabletShowcase.ads,
+      },
       homeHero: { ...fresh.settings.homeHero, ...(partial.settings?.homeHero ?? {}) },
       watchStory: { ...fresh.settings.watchStory, ...(partial.settings?.watchStory ?? {}) },
       whoWeAre: { ...fresh.settings.whoWeAre, ...(partial.settings?.whoWeAre ?? {}) },
@@ -85,6 +96,36 @@ function mergePublicCmsWithDefaults(partial: Partial<CmsPublicData>): CmsPublicD
       Array.isArray(partial.news) && partial.news.length > 0
         ? [...partial.news]
             .filter((n) => n.isPublished !== false)
+            .map((item) => {
+              const fallback = fresh.news.find((d) => d.id === item.id || d.slug === item.slug);
+              const normalizedBrandIds =
+                Array.isArray(item.brandIds) && item.brandIds.length > 0
+                  ? item.brandIds
+                  : fallback?.brandIds ?? [item.brandId];
+              const normalizedCategories =
+                Array.isArray(item.categories) && item.categories.length > 0
+                  ? item.categories
+                  : [item.category];
+              const mergedGallery =
+                Array.isArray(item.gallery) && item.gallery.length > 1
+                  ? item.gallery
+                  : fallback
+                    ? Array.isArray(item.gallery) && item.gallery.length > 0
+                      ? [
+                          ...item.gallery,
+                          ...fallback.gallery.filter(
+                            (fg) => !item.gallery.some((ig) => ig.src === fg.src)
+                          ),
+                        ]
+                      : fallback.gallery
+                    : item.gallery || [];
+              return {
+                ...item,
+                brandIds: normalizedBrandIds,
+                categories: normalizedCategories,
+                gallery: mergedGallery,
+              };
+            })
             .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
         : fresh.news,
     clients:
@@ -108,26 +149,22 @@ function mergePublicCmsWithDefaults(partial: Partial<CmsPublicData>): CmsPublicD
 }
 
 export function getPublicCmsPayload(): CmsPublicData {
-  if (!cachedPublicCms) {
-    cachedPublicCms = buildDefaultPublicCmsData();
-  }
   return cachedPublicCms;
 }
 
 /**
- * Refreshes public website content from Supabase (preferred) or CMS_BACKEND_URL
- * with short in-memory caching so CMS backend updates appear live on the frontend.
+ * Hydrates public website content strictly read-only from the external standalone CMS backend
+ * (CMS_BACKEND_URL) and/or Supabase public views. Never accesses admin accounts or secrets.
  */
 export async function ensurePublicCmsLoaded(forceRefresh = false): Promise<CmsPublicData> {
-  const current = getPublicCmsPayload();
-  const hasRemoteSource = Boolean(getServerSupabaseConfig() || getConfiguredCmsBackendOrigin());
+  const hasRemoteSource = Boolean(getConfiguredCmsBackendOrigin() || getServerSupabaseConfig());
   if (!hasRemoteSource) {
-    return current;
+    return cachedPublicCms;
   }
 
   const now = Date.now();
   if (!forceRefresh && lastRemoteRefreshMs > 0 && now - lastRemoteRefreshMs < REMOTE_CACHE_TTL_MS) {
-    return current;
+    return cachedPublicCms;
   }
 
   if (activeRefreshPromise) {
@@ -136,15 +173,15 @@ export async function ensurePublicCmsLoaded(forceRefresh = false): Promise<CmsPu
 
   activeRefreshPromise = (async () => {
     try {
-      const fromSupabase = await fetchPublicCmsFromSupabase();
-      const remoteData = fromSupabase ?? (await fetchPublicCmsFromBackendApi());
-      if (remoteData) {
-        cachedPublicCms = mergePublicCmsWithDefaults(remoteData);
+      const fromBackend = await fetchPublicCmsFromBackendApi();
+      const fromSupabase = fromBackend ?? (await fetchPublicCmsFromSupabase());
+      if (fromSupabase) {
+        cachedPublicCms = mergePublicCmsWithDefaults(fromSupabase);
       }
       lastRemoteRefreshMs = Date.now();
-      return getPublicCmsPayload();
+      return cachedPublicCms;
     } catch {
-      return current;
+      return cachedPublicCms;
     } finally {
       activeRefreshPromise = null;
     }

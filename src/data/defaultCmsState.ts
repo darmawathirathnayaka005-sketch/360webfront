@@ -80,6 +80,17 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     logoDarkUrl: '/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5.png',
     faviconUrl: '/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5_e4752958.png',
   },
+  seoIntegration: {
+    googleSiteVerification: '',
+    bingSiteVerification: '',
+    googleAnalyticsId: '',
+    robotsTxtExtra: '',
+  },
+  brandTabletShowcase: {
+    mode: 'interactive',
+    autoScrollIntervalMs: 4500,
+    ads: [],
+  },
   homeHero: {
     headlineLine1: 'Solutions Beyond',
     headlineLine2: 'Boundaries',
@@ -326,6 +337,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     standardTitle: 'Our Standard',
     standardBody:
       'Transparent reporting, clear milestones, and long-term accountability across every client engagement.',
+    visionTitle: 'Our Vision',
+    visionBody:
+      'To become a leading integrated business solutions provider, empowering organisations to achieve sustainable growth, operational excellence, and long-term success through innovation and strategic collaboration.',
+    missionTitle: 'Our Mission',
+    missionBody:
+      'To deliver comprehensive, innovative, and reliable business management solutions through our specialised brands, supporting organisations in strengthening their marketing, digital operations, financial management, and human resource capabilities while creating lasting value for our clients and stakeholders.',
     teamMembers: [
       {
         id: 'team-1',
@@ -447,32 +464,107 @@ export const DEFAULT_PAGE_SEO: PageSeoRecord[] = [
   },
 ];
 
+export const DEFAULT_BRAND_PORTFOLIO_EXTRAS: Record<
+  string,
+  { externalUrl: string; exploreLabel: string; portfolioBullets: string[] }
+> = {
+  'rewave-studio': {
+    externalUrl: 'https://rewave.360management.lk',
+    exploreLabel: 'Explore Rewave Studio',
+    portfolioBullets: [
+      'Social Media Marketing & Management.',
+      'Website Design & Development.',
+      'Corporate Photography & Videography.',
+      'Corporate Podcast Production.',
+      'Graphic Design & Creative Solutions.',
+      'Printing & Product Services.',
+    ],
+  },
+  nexcen: {
+    externalUrl: 'https://nexcen.360management.lk',
+    exploreLabel: 'Explore Nexcen',
+    portfolioBullets: [
+      'Website Development.',
+      'Business Management Systems.',
+      'Business Process Automation.',
+      'Web & Mobile Applications.',
+      'AI & Intelligent Solutions.',
+      'Cloud & Digital Transformation.',
+    ],
+  },
+  'bizfin-corporate': {
+    externalUrl: 'https://bizfin.360management.lk',
+    exploreLabel: 'Explore BizFin Corporate',
+    portfolioBullets: [
+      'Management Accounting.',
+      'Accounting Assignments.',
+      'Tax – Personal & Corporate.',
+      'Company Registrations – BR.',
+      'Accounting Management Systems.',
+      'EPF & ETF Services.',
+      'Internal & External Audits.',
+    ],
+  },
+  'hire-now-lanka': {
+    externalUrl: 'https://hirenow.360management.lk',
+    exploreLabel: 'Explore Hire Now Lanka',
+    portfolioBullets: [
+      'Man Power Services.',
+      'Recruitment Services.',
+      'Training Programs.',
+      'Motivational Programs.',
+      'Human Resource Management Systems.',
+      'ETF & EPF Services.',
+    ],
+  },
+};
+
 export function buildDefaultCmsBrands(): CmsBrandEntity[] {
-  return ECOSYSTEM_BRANDS.map((brand) => ({
-    ...brand,
-    categoryId: brand.brandGroup,
-    seo: {
-      metaTitle: `${brand.name} — ${brand.shortCategory} | 360 Management`,
-      metaDescription: `${brand.name} is a specialized operating brand of 360 Management delivering ${brand.shortCategory.toLowerCase()}. ${brand.summary}`,
-      canonicalPath: `/brands/${brand.slug}`,
-      ogImageUrl: brand.bannerImage.src,
-      robots: 'index, follow',
-    },
-  }));
+  return ECOSYSTEM_BRANDS.map((brand) => {
+    const extras = DEFAULT_BRAND_PORTFOLIO_EXTRAS[brand.id];
+    return {
+      ...brand,
+      categoryId: brand.brandGroup,
+      externalUrl: extras?.externalUrl || `/brands/${brand.slug}`,
+      exploreLabel: extras?.exploreLabel || `Explore ${brand.name}`,
+      portfolioBullets:
+        extras?.portfolioBullets || brand.capabilities.map((cap) => `${cap.title}.`),
+      seo: {
+        metaTitle: `${brand.name} — ${brand.shortCategory} | 360 Management`,
+        metaDescription: `${brand.name} is a specialized operating brand of 360 Management delivering ${brand.shortCategory.toLowerCase()}. ${brand.summary}`,
+        canonicalPath: `/brands/${brand.slug}`,
+        ogImageUrl: brand.bannerImage.src,
+        keywords: `${brand.name}, ${brand.shortCategory}, 360 Management`,
+        robots: 'index, follow',
+      },
+    };
+  });
 }
 
 export function buildDefaultCmsNews(): CmsNewsArticle[] {
-  return DEFAULT_JOURNAL_ARTICLES.map((article) => ({
-    ...article,
-    isPublished: true,
-    seo: {
-      metaTitle: `${article.title} | 360 Management Journal`,
-      metaDescription: article.shortIntro,
-      canonicalPath: `/news/${article.slug}`,
-      ogImageUrl: article.coverImage.src,
-      robots: 'index, follow',
-    },
-  }));
+  return DEFAULT_JOURNAL_ARTICLES.map((article) => {
+    const derivedBrandIds =
+      article.id === 'news-one-company-four-solutions'
+        ? ['360', 'rewave-studio', 'nexcen', 'bizfin-corporate', 'hire-now-lanka']
+        : article.id === 'news-digital-finance-synergy'
+        ? ['nexcen', 'bizfin-corporate']
+        : [article.brandId || '360'];
+
+    return {
+      ...article,
+      categories: [article.category],
+      brandIds: derivedBrandIds,
+      isPublished: true,
+      seo: {
+        metaTitle: `${article.title} | 360 Management Journal`,
+        metaDescription: article.shortIntro,
+        canonicalPath: `/news/${article.slug}`,
+        ogImageUrl: article.coverImage.src,
+        keywords: `${article.category}, ${article.divisionName}, 360 Management`,
+        robots: 'index, follow',
+      },
+    };
+  });
 }
 
 export function buildDefaultPublicCmsData(): CmsPublicData {

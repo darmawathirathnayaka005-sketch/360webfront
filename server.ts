@@ -4,7 +4,12 @@ import fs from 'fs';
 import path from 'path';
 import { createApiApp } from './server/createApp';
 import { ensurePublicCmsLoaded, getPublicCmsPayload } from './server/store';
-import { normalizeRoutePath, resolveSeoMeta } from './src/utils/cmsHelpers';
+import { getConfiguredCmsBackendOrigin } from './server/supabaseServer';
+import {
+  extractSiteVerificationToken,
+  normalizeRoutePath,
+  resolveSeoMeta,
+} from './src/utils/cmsHelpers';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -72,7 +77,9 @@ function injectDynamicSeoIntoHtml(baseHtml: string, reqPath: string): string {
       : `${siteOrigin}${resolved.ogImage}`
     : `${siteOrigin}/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5.png`;
 
-  const faviconHref = '/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5_e4752958.png';
+  const faviconHref =
+    cms.settings.branding?.faviconUrl ||
+    '/assets/logo/360_Logo_-_Black_Text__PNG__a57518a5_e4752958.png';
 
   let html = baseHtml
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(resolved.title)}</title>`)
@@ -117,7 +124,29 @@ function injectDynamicSeoIntoHtml(baseHtml: string, reqPath: string): string {
       `<link rel="icon" type="image/png" href="${escapeHtmlAttr(faviconHref)}" />`
     );
 
-  const extraHeadTags: string[] = [];
+  const extraHeadTags: string[] = [
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${escapeHtmlAttr(fullOgImage)}" />`,
+  ];
+
+  const googleToken = extractSiteVerificationToken(
+    cms.settings.seoIntegration?.googleSiteVerification
+  );
+  if (googleToken) {
+    extraHeadTags.push(
+      `<meta name="google-site-verification" content="${escapeHtmlAttr(googleToken)}" />`
+    );
+  }
+
+  const bingToken = extractSiteVerificationToken(
+    cms.settings.seoIntegration?.bingSiteVerification
+  );
+  if (bingToken) {
+    extraHeadTags.push(
+      `<meta name="msvalidate.01" content="${escapeHtmlAttr(bingToken)}" />`
+    );
+  }
+
   if (resolved.keywords) {
     extraHeadTags.push(
       `<meta name="keywords" content="${escapeHtmlAttr(resolved.keywords)}" />`
@@ -126,10 +155,8 @@ function injectDynamicSeoIntoHtml(baseHtml: string, reqPath: string): string {
   if (resolved.robots && resolved.robots !== 'index, follow') {
     extraHeadTags.push(`<meta name="robots" content="${escapeHtmlAttr(resolved.robots)}" />`);
   }
-  if (extraHeadTags.length > 0) {
-    html = html.replace('</head>', `    ${extraHeadTags.join('\n    ')}\n  </head>`);
-  }
 
+  html = html.replace('</head>', `    ${extraHeadTags.join('\n    ')}\n  </head>`);
   return html;
 }
 
@@ -145,7 +172,29 @@ async function startServer() {
     next();
   });
 
-  // Mount public read-only API routes + dynamic sitemap.xml
+  // Safe proxy for uploaded media hosted on the separated CMS Backend origin (if configured)
+  app.use('/uploads', async (req, res, next) => {
+    const backendOrigin = getConfiguredCmsBackendOrigin();
+    if (!backendOrigin || !/^\/[a-z0-9._/-]+$/i.test(req.path)) {
+      next();
+      return;
+    }
+    try {
+      const upstream = await fetch(`${backendOrigin}/uploads${req.path}`);
+      if (!upstream.ok) {
+        res.status(upstream.status).end();
+        return;
+      }
+      const contentType = upstream.headers.get('content-type');
+      if (contentType) res.setHeader('Content-Type', contentType);
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.send(buf);
+    } catch {
+      res.status(502).end();
+    }
+  });
+
+  // Mount strictly public API routes, /robots.txt, and /sitemap.xml
   app.use(createApiApp());
 
   if (!IS_PROD) {
@@ -178,23 +227,30 @@ async function startServer() {
 
     app.use(async (req, res, next) => {
       if (req.method !== 'GET') return next();
-      if (!fs.existsSync(indexPath)) {
+      const cleanRel = normalizeRoutePath(req.path).replace(/^\/+/, '');
+      const routeHtmlPath = cleanRel ? path.resolve(distDir, cleanRel, 'index.html') : indexPath;
+      const targetHtmlPath =
+        cleanRel && routeHtmlPath.startsWith(distDir + path.sep) && fs.existsSync(routeHtmlPath)
+          ? routeHtmlPath
+          : indexPath;
+
+      if (!fs.existsSync(targetHtmlPath)) {
         res.status(500).send('Production build not found. Run npm run build first.');
         return;
       }
       await ensurePublicCmsLoaded();
-      const template = fs.readFileSync(indexPath, 'utf8');
+      const template = fs.readFileSync(targetHtmlPath, 'utf8');
       const html = injectDynamicSeoIntoHtml(template, req.path);
       res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`360 Management public website running on http://0.0.0.0:${PORT}`);
+    console.log(`360 Management Public Website running on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start 360 Management website server:', err);
+  console.error('Failed to start 360 Management public server:', err);
   process.exit(1);
 });

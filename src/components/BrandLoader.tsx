@@ -40,13 +40,16 @@ const PETAL_PATHS = Array.from({ length: PETAL_COUNT }, (_, i) => createPetalPat
  * - Fixed upper-right red compass badge featuring a creative radar beacon pulse
  *   and forward directional thrust animation (no circular orbiting).
  */
-export const BrandApertureMark: React.FC<{ size?: number }> = ({ size = 104 }) => {
+export const BrandApertureMark: React.FC<{ size?: number; className?: string }> = ({
+  size,
+  className = 'w-[66px] h-[66px] sm:w-[90px] sm:h-[90px] md:w-[104px] md:h-[104px]',
+}) => {
   const prefersReduced = useReducedMotion();
 
   return (
     <div
-      className="relative flex items-center justify-center select-none"
-      style={{ width: size, height: size }}
+      className={`relative flex items-center justify-center select-none ${size ? '' : className}`}
+      style={size ? { width: size, height: size } : undefined}
       aria-label="Loading 360 Management"
       role="status"
     >
@@ -199,14 +202,14 @@ export const BrandLoader: React.FC<BrandLoaderProps> = ({ variant = 'route' }) =
             'radial-gradient(ellipse at 50% 45%, #30050b 0%, #120306 45%, #080808 100%)',
         }}
       >
-        <BrandApertureMark size={108} />
+        <BrandApertureMark className="w-[64px] h-[64px] sm:w-[90px] sm:h-[90px] md:w-[108px] md:h-[108px]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-[65vh] bg-[#080808] flex items-center justify-center px-6">
-      <BrandApertureMark size={86} />
+    <div className="min-h-[55vh] sm:min-h-[65vh] bg-[#080808] flex items-center justify-center px-6">
+      <BrandApertureMark className="w-[54px] h-[54px] sm:w-[74px] sm:h-[74px] md:w-[86px] md:h-[86px]" />
     </div>
   );
 };

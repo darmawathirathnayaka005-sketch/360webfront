@@ -9,6 +9,8 @@ interface SeoRouteMeta {
   title: string;
   description: string;
   ogType?: 'website' | 'article';
+  ogImage?: string;
+  robots?: string;
 }
 
 const STATIC_SEO_ROUTES: SeoRouteMeta[] = [
@@ -37,28 +39,44 @@ const STATIC_SEO_ROUTES: SeoRouteMeta[] = [
       'Contact 360 Management (Pvt) Ltd. in Kelaniya, Sri Lanka or submit a corporate enquiry to contact@360management.lk.',
   },
   {
+    route: '/clients',
+    title: 'Clients & Testimonials | 360 Management',
+    description:
+      'Organizations and client partners powered by 360 Management specialized divisions across Sri Lanka.',
+  },
+  {
+    route: '/portfolio',
+    title: 'Brand Portfolio | 360 Management',
+    description:
+      'Full portfolio of specialized operating divisions under 360 Management (Pvt) Ltd.',
+  },
+  {
     route: '/brands/rewave-studio',
     title: 'Rewave Studio — Marketing, Creative & Digital Content | 360 Management',
     description:
       'Rewave Studio delivers brand identity systems, commercial video production, and strategic digital marketing campaigns.',
+    ogImage: '/assets/images/rewave-studio-creative.jpg',
   },
   {
     route: '/brands/nexcen',
     title: 'NEXCEN — Technology & Digital Solutions | 360 Management',
     description:
       'NEXCEN delivers custom web engineering, enterprise resource planning, and workflow automation as part of 360 Management.',
+    ogImage: '/assets/images/nexcen-digital-solutions.jpg',
   },
   {
     route: '/brands/bizfin-corporate',
     title: 'BizFin Corporate — Finance, Accounting & Corporate Services | 360 Management',
     description:
       'BizFin Corporate delivers structured bookkeeping, management accounting, statutory compliance support, and financial planning.',
+    ogImage: '/assets/images/bizfin-corporate-finance.jpg',
   },
   {
     route: '/brands/hire-now-lanka',
     title: 'Hire Now Lanka — HR, Recruitment & Manpower Solutions | 360 Management',
     description:
       'Hire Now Lanka delivers end-to-end talent acquisition, HR policy structuring, and dependable manpower coordination across Sri Lanka.',
+    ogImage: '/assets/images/hire-now-lanka-hr.jpg',
   },
 ];
 
@@ -72,8 +90,13 @@ function injectSeoMeta(baseHtml: string, meta: SeoRouteMeta): string {
   const safeTitle = escapeHtmlAttr(meta.title);
   const safeDesc = escapeHtmlAttr(meta.description);
   const ogType = meta.ogType ?? 'website';
+  const resolvedOgImage = meta.ogImage
+    ? meta.ogImage.startsWith('http')
+      ? meta.ogImage
+      : `${siteOrigin}${meta.ogImage.startsWith('/') ? meta.ogImage : `/${meta.ogImage}`}`
+    : '';
 
-  return baseHtml
+  let html = baseHtml
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
     .replace(
       /<meta\s+name="description"[\s\S]*?\/>/i,
@@ -107,6 +130,28 @@ function injectSeoMeta(baseHtml: string, meta: SeoRouteMeta): string {
       /<meta\s+name="twitter:description"[\s\S]*?\/>/i,
       `<meta name="twitter:description" content="${safeDesc}" />`
     );
+
+  if (resolvedOgImage) {
+    const safeImg = escapeHtmlAttr(resolvedOgImage);
+    html = html.replace(
+      /<meta[\s\S]*?property="og:image"[\s\S]*?\/>/i,
+      `<meta property="og:image" content="${safeImg}" />`
+    );
+  }
+
+  if (meta.robots) {
+    const safeRobots = escapeHtmlAttr(meta.robots);
+    if (/<meta\s+name="robots"/i.test(html)) {
+      html = html.replace(
+        /<meta\s+name="robots"[\s\S]*?\/>/i,
+        `<meta name="robots" content="${safeRobots}" />`
+      );
+    } else {
+      html = html.replace('</head>', `  <meta name="robots" content="${safeRobots}" />\n  </head>`);
+    }
+  }
+
+  return html;
 }
 
 export default defineConfig(() => {
@@ -155,7 +200,12 @@ export default defineConfig(() => {
           if (fs.existsSync(journalPath)) {
             try {
               const payload = JSON.parse(fs.readFileSync(journalPath, 'utf-8')) as {
-                articles?: Array<{ slug?: string; title?: string; shortIntro?: string }>;
+                articles?: Array<{
+                  slug?: string;
+                  title?: string;
+                  shortIntro?: string;
+                  coverImage?: { src?: string };
+                }>;
               };
               for (const article of payload.articles ?? []) {
                 if (article.slug && article.title) {
@@ -166,6 +216,7 @@ export default defineConfig(() => {
                       article.shortIntro ||
                       'Official corporate briefing from 360 Management (Pvt) Ltd.',
                     ogType: 'article',
+                    ogImage: article.coverImage?.src,
                   });
                 }
               }

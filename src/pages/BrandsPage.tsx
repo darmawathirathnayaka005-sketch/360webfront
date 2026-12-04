@@ -7,7 +7,10 @@ import { AutoFitLogo } from '../components/AutoFitLogo';
 import { BrandLogoMark } from '../components/BrandMarks';
 import { EASE_CINEMATIC, EASE_HOVER, VIEWPORT_REVEAL } from '../components/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
+import { DEFAULT_BRAND_PORTFOLIO_EXTRAS } from '../data/defaultCmsState';
+import type { BrandTabletShowcaseConfig } from '../types/cms';
 import { sanitizeSafeUrl } from '../utils/cmsHelpers';
+import { RichTextContent } from '../utils/richText';
 
 interface BrandPortfolioCard {
   id: string;
@@ -113,11 +116,48 @@ interface TrailPoint {
  * - Exclusive kinetic cursor canvas inside the tablet screen:
  *   Multi-ribbon harmonic silk wave interference + magnetic geometric constellation + luminous crimson velocity trail & ripples
  */
-const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Src }) => {
+const InteractiveTabletShowcase: React.FC<{
+  logo360Src: string;
+  tabletConfig?: BrandTabletShowcaseConfig;
+}> = ({ logo360Src, tabletConfig }) => {
   const prefersReduced = useReducedMotion();
   const screenRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isActive, setIsActive] = useState(false);
+
+  const activeAds = (tabletConfig?.ads ?? []).filter(
+    (ad) => ad.isActive && Boolean(sanitizeSafeUrl(ad.mediaUrl))
+  );
+  const mode = tabletConfig?.mode || 'interactive';
+  const showInteractiveSlide = mode === 'interactive' || (mode === 'hybrid' && activeAds.length > 0) || activeAds.length === 0;
+  const totalSlides =
+    mode === 'ads' && activeAds.length > 0
+      ? activeAds.length
+      : mode === 'hybrid' && activeAds.length > 0
+        ? 1 + activeAds.length
+        : 1;
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [adsPaused, setAdsPaused] = useState(false);
+
+  useEffect(() => {
+    setSlideIdx(0);
+  }, [mode, activeAds.length]);
+
+  useEffect(() => {
+    if (totalSlides <= 1 || adsPaused || isActive) return;
+    const intervalMs = Math.max(2500, tabletConfig?.autoScrollIntervalMs || 4500);
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % totalSlides);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [totalSlides, adsPaused, isActive, tabletConfig?.autoScrollIntervalMs]);
+
+  const currentAd =
+    mode === 'ads' && activeAds.length > 0
+      ? activeAds[slideIdx % activeAds.length]
+      : mode === 'hybrid' && slideIdx > 0 && activeAds.length > 0
+        ? activeAds[(slideIdx - 1) % activeAds.length]
+        : null;
 
   const pointerRef = useRef<{
     x: number;
@@ -144,12 +184,18 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
   const lastRipplePosRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
 
   const touchDecayTimerRef = useRef<number | null>(null);
+  const touchLogoTimerRef = useRef<number | null>(null);
   const gestureRef = useRef<{
     startX: number;
     startY: number;
     moved: boolean;
+    wasActive: boolean;
     pointerType: string;
-  }>({ startX: 0, startY: 0, moved: false, pointerType: 'mouse' });
+  }>({ startX: 0, startY: 0, moved: false, wasActive: false, pointerType: 'mouse' });
+  const isActiveRef = useRef(isActive);
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
 
   useEffect(() => {
     if (prefersReduced) return;
@@ -225,7 +271,6 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
       }
 
       // 2. Meaningful "Four Business Functions Converging Together" Orbital Streams
-      // Represents Marketing, Digital & Admin, Finance, and HR weaving into one unified 360° focal point
       const functionCorners = [
         { x: width * 0.14, y: height * 0.2 },
         { x: width * 0.86, y: height * 0.2 },
@@ -251,7 +296,6 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         ctx.lineWidth = p.active ? 1.5 : 1.05;
         ctx.stroke();
 
-        // Traveling signal pulse along each of the 4 function streams toward the unified nexus
         const travel = (t * 0.48 + idx * 0.25) % 1;
         const inv = 1 - travel;
         const dotX = inv * inv * orbitX + 2 * inv * travel * midX + travel * travel * p.smoothX;
@@ -261,7 +305,6 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         ctx.fillStyle = `rgba(229, 27, 50, ${(0.35 + p.energy * 0.55).toFixed(3)})`;
         ctx.fill();
 
-        // Subtle origin node glow
         ctx.beginPath();
         ctx.arc(orbitX, orbitY, 3, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(229, 27, 50, ${(0.18 + p.energy * 0.26).toFixed(3)})`;
@@ -363,7 +406,6 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         }
       }
 
-      // Dynamic triangular/constellation hairline threads between hot nodes around pointer/touch
       const linkDist = spacing * 1.48;
       for (let i = 0; i < hotNodes.length; i++) {
         for (let j = i + 1; j < hotNodes.length; j++) {
@@ -471,19 +513,35 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
       }
     };
 
-    const scheduleTouchDecay = () => {
+    const scheduleTouchReset = (delayMs = 1750) => {
       if (touchDecayTimerRef.current !== null) {
         window.clearTimeout(touchDecayTimerRef.current);
       }
       touchDecayTimerRef.current = window.setTimeout(() => {
         pointerRef.current.active = false;
-      }, 1700);
+      }, delayMs);
+
+      if (touchLogoTimerRef.current !== null) {
+        window.clearTimeout(touchLogoTimerRef.current);
+      }
+      touchLogoTimerRef.current = window.setTimeout(() => {
+        setIsActive(false);
+      }, delayMs);
+    };
+
+    const cancelTouchTimers = () => {
+      if (touchDecayTimerRef.current !== null) {
+        window.clearTimeout(touchDecayTimerRef.current);
+        touchDecayTimerRef.current = null;
+      }
+      if (touchLogoTimerRef.current !== null) {
+        window.clearTimeout(touchLogoTimerRef.current);
+        touchLogoTimerRef.current = null;
+      }
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (touchDecayTimerRef.current !== null) {
-        window.clearTimeout(touchDecayTimerRef.current);
-      }
+      cancelTouchTimers();
       const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -491,6 +549,7 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         startX: x,
         startY: y,
         moved: false,
+        wasActive: isActiveRef.current,
         pointerType: e.pointerType,
       };
       if (e.pointerType !== 'mouse') {
@@ -499,6 +558,8 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         } catch {
           // Ignore browsers without synthetic pointer capture
         }
+        // Switch immediately to 360 Management logo when touching/moving finger on mobile
+        setIsActive(true);
       }
       pointerRef.current.x = x;
       pointerRef.current.y = y;
@@ -514,12 +575,16 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
       const y = e.clientY - rect.top;
 
       if (e.pointerType !== 'mouse') {
+        cancelTouchTimers();
+        if (!isActiveRef.current) {
+          setIsActive(true);
+        }
         const dist = Math.hypot(x - gestureRef.current.startX, y - gestureRef.current.startY);
-        if (dist > 10) {
+        if (dist > 8) {
           gestureRef.current.moved = true;
         }
       }
-      pushSample(x, y, e.pointerType === 'mouse' ? 30 : 24);
+      pushSample(x, y, e.pointerType === 'mouse' ? 30 : 22);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -527,25 +592,31 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         const rect = container.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-        if (!gestureRef.current.moved) {
-          setIsActive((prev) => !prev);
+        if (!gestureRef.current.moved && gestureRef.current.wasActive) {
+          // If already open when user tapped without dragging, toggle cleanly back to typography
+          cancelTouchTimers();
+          setIsActive(false);
+          pointerRef.current.active = false;
+        } else {
+          // Keep 360 logo & trailing kinetic wave visible briefly after finger release/swipe
           ripplesRef.current.push({ x, y, r: 12, alpha: 0.65, speed: 2.9 });
+          scheduleTouchReset(gestureRef.current.moved ? 1600 : 2400);
         }
-        scheduleTouchDecay();
       }
     };
 
     const handleTouchMoveFallback = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (!touch) return;
-      if (touchDecayTimerRef.current !== null) {
-        window.clearTimeout(touchDecayTimerRef.current);
+      cancelTouchTimers();
+      if (!isActiveRef.current) {
+        setIsActive(true);
       }
       const rect = container.getBoundingClientRect();
       const x = Math.max(0, Math.min(rect.width, touch.clientX - rect.left));
       const y = Math.max(0, Math.min(rect.height, touch.clientY - rect.top));
       const dist = Math.hypot(x - gestureRef.current.startX, y - gestureRef.current.startY);
-      if (dist > 10) {
+      if (dist > 8) {
         gestureRef.current.moved = true;
       }
       pushSample(x, y, 22);
@@ -581,9 +652,7 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      if (touchDecayTimerRef.current !== null) {
-        window.clearTimeout(touchDecayTimerRef.current);
-      }
+      cancelTouchTimers();
       ro.disconnect();
       container.removeEventListener('pointerenter', handlePointerEnter);
       container.removeEventListener('pointerdown', handlePointerDown);
@@ -618,7 +687,7 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
         <div
           ref={screenRef}
           onClick={(e) => {
-            // Desktop mouse click toggles headline <-> logo immediately; touch toggles via pointerup
+            // Desktop mouse click toggles headline <-> logo immediately; touch is handled cleanly via pointerdown/move/up
             if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
               if (e.detail > 0) {
                 setIsActive((prev) => !prev);
@@ -637,9 +706,62 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
             className="pointer-events-none absolute inset-0 w-full h-full"
           />
 
-          {/* Centered Typography <-> 360 Management Logo Crossfade */}
+          {/* Interactive Screen OR Auto-Scrolling CMS Photo/Video Advertisement Slide */}
           <AnimatePresence mode="wait">
-            {!isActive ? (
+            {currentAd ? (
+              <motion.div
+                key={`ad-slide-${currentAd.id}`}
+                initial={prefersReduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45, ease: EASE_CINEMATIC }}
+                onMouseEnter={() => setAdsPaused(true)}
+                onMouseLeave={() => setAdsPaused(false)}
+                className="absolute inset-0 z-20 bg-black flex items-center justify-center"
+              >
+                {currentAd.mediaType === 'video' ? (
+                  <video
+                    src={sanitizeSafeUrl(currentAd.mediaUrl)}
+                    poster={sanitizeSafeUrl(currentAd.posterUrl) || undefined}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={sanitizeSafeUrl(currentAd.mediaUrl)}
+                    alt={currentAd.title}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                {(currentAd.title || currentAd.subtitle) && (
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 sm:px-7 py-3.5 sm:py-5 text-left">
+                    {currentAd.title && (
+                      <p className="font-display text-[13px] sm:text-[18px] font-bold text-white leading-tight">
+                        {currentAd.title}
+                      </p>
+                    )}
+                    {currentAd.subtitle && (
+                      <p className="text-[11px] sm:text-[13px] text-white/85 mt-0.5">
+                        {currentAd.subtitle}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {sanitizeSafeUrl(currentAd.linkUrl) && (
+                  <a
+                    href={sanitizeSafeUrl(currentAd.linkUrl)}
+                    target={currentAd.linkUrl?.startsWith('http') ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#e51b32] text-white text-[10.5px] font-bold shadow hover:bg-[#c81529]"
+                  >
+                    Learn More
+                  </a>
+                )}
+              </motion.div>
+            ) : !isActive && showInteractiveSlide ? (
               <motion.div
                 key="headline"
                 initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 6 }}
@@ -649,13 +771,15 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
                 className="relative z-10 w-full text-center pointer-events-none flex items-center justify-center"
               >
                 <h1
-                  className="text-[20px] sm:text-[34px] md:text-[42px] leading-[1.16] tracking-[-0.015em] text-[#222226] font-light"
+                  className="text-center text-[#222226] font-light"
                   style={{ fontFamily: "'Poppins', sans-serif" }}
                 >
-                  <span className="block">Bringing Every Business</span>
-                  <span className="block -mt-0.5 sm:-mt-1">
+                  <span className="block text-[14.5px] sm:text-[24px] md:text-[29px] leading-[1.2] tracking-[-0.01em] font-light">
+                    Bringing Every Business
+                  </span>
+                  <span className="block -mt-0.5 sm:-mt-1 leading-[1.08]">
                     <span
-                      className="inline-block text-[#e51b32] font-normal pr-1.5 sm:pr-2.5 text-[27px] sm:text-[46px] md:text-[56px] leading-[1.08]"
+                      className="inline-block text-[#e51b32] font-normal pr-1.5 sm:pr-2.5 text-[24px] sm:text-[42px] md:text-[52px]"
                       style={{
                         fontFamily:
                           "'Lucida Calligraphy', 'Apple Chancery', 'Lobster Two', cursive",
@@ -664,7 +788,9 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
                     >
                       Function
                     </span>
-                    <span className="font-light">Together.</span>
+                    <span className="text-[21px] sm:text-[37px] md:text-[46px] font-light tracking-[-0.015em]">
+                      Together.
+                    </span>
                   </span>
                 </h1>
               </motion.div>
@@ -680,12 +806,32 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
                 <AutoFitLogo
                   src={logo360Src}
                   alt="360 Management — Solutions Beyond Boundaries"
-                  className="w-[215px] sm:w-[340px] md:w-[410px] h-[72px] sm:h-[115px]"
+                  className="w-[205px] sm:w-[330px] md:w-[390px] h-[68px] sm:h-[112px]"
                   loading="eager"
                 />
               </motion.div>
             )}
           </AnimatePresence>
+
+          {totalSlides > 1 && (
+            <div className="absolute bottom-2.5 right-3 sm:right-5 z-30 flex items-center gap-1.5">
+              {Array.from({ length: totalSlides }).map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSlideIdx(i);
+                    setAdsPaused(false);
+                  }}
+                  aria-label={`Show tablet showcase slide ${i + 1}`}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    slideIdx === i ? 'w-5 bg-[#e51b32]' : 'w-1.5 bg-neutral-400/70'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
@@ -695,7 +841,12 @@ const InteractiveTabletShowcase: React.FC<{ logo360Src: string }> = ({ logo360Sr
 export const BrandsPage: React.FC = () => {
   const { cms } = useCms();
   const prefersReduced = useReducedMotion();
-  const [activeBrandId, setActiveBrandId] = useState<string>('rewave-studio');
+  const activeBrands = cms.brands
+    .filter((b) => b.isActive !== false)
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const [activeBrandId, setActiveBrandId] = useState<string>(
+    activeBrands[0]?.id || 'rewave-studio'
+  );
 
   const logo360Src =
     sanitizeSafeUrl(cms.settings.branding.logoDarkUrl) ||
@@ -721,7 +872,7 @@ export const BrandsPage: React.FC = () => {
       />
 
       {/* TOP HERO: CRIMSON RADIAL TOP TRANSITIONING TO WHITE WITH INTERACTIVE TABLET */}
-      <section className="relative overflow-hidden bg-white pt-[88px] sm:pt-[116px] pb-6 sm:pb-10 px-3 sm:px-[5.5%]">
+      <section className="relative overflow-hidden bg-white pt-[86px] sm:pt-[116px] pb-5 sm:pb-10 px-3 sm:px-[5.5%]">
         {/* Crimson Radial Backdrop covering top 62% */}
         <div
           aria-hidden="true"
@@ -743,12 +894,15 @@ export const BrandsPage: React.FC = () => {
         />
 
         <div className="relative z-10 max-w-[1160px] mx-auto">
-          <InteractiveTabletShowcase logo360Src={logo360Src} />
+          <InteractiveTabletShowcase
+            logo360Src={logo360Src}
+            tabletConfig={cms.settings.brandTabletShowcase}
+          />
         </div>
       </section>
 
       {/* PORTFOLIO HEADING & 2x2 SPECIALIZED BRANDS GRID */}
-      <section className="bg-white text-[#161616] pt-4 sm:pt-6 pb-16 sm:pb-20 px-4 sm:px-[5.5%]">
+      <section className="bg-white text-[#161616] pt-3 sm:pt-6 pb-16 sm:pb-20 px-4 sm:px-[5.5%]">
         <div className="max-w-[1040px] mx-auto">
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 16 }}
@@ -758,7 +912,7 @@ export const BrandsPage: React.FC = () => {
             className="text-center max-w-[740px] mx-auto"
           >
             <h2
-              className="text-[22px] sm:text-[31px] md:text-[35px] font-medium leading-[1.28] tracking-tight text-[#161616]"
+              className="text-[17.5px] sm:text-[28px] md:text-[34px] font-medium leading-[1.3] tracking-tight text-[#161616]"
               style={{ fontFamily: "'Poppins', 'Montserrat', sans-serif" }}
             >
               A diverse portfolio of solutions,
@@ -766,27 +920,56 @@ export const BrandsPage: React.FC = () => {
               <span className="font-bold text-[#e51b32]">integrated</span>
               <br className="hidden sm:inline" /> management expertise.
             </h2>
-            <div className="mt-5 h-[1.5px] w-full max-w-[540px] mx-auto bg-[#e51b32]/80" />
+            <div className="mt-4 sm:mt-5 h-[1.5px] w-full max-w-[540px] mx-auto bg-[#e51b32]/80" />
           </motion.div>
 
-          {/* 2x2 Brand Cards Grid — Dynamically Linked to CMS/Backend Uploaded Brand Logos + Desktop Hover & Mobile Touch Crimson Highlight */}
+          {/* 2x2 Brand Cards Grid — Dynamically Driven by CMS Brands + Desktop Hover & Mobile Touch Crimson Highlight */}
           <div
             onTouchMove={handleBrandsGridTouchMove}
-            className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
+            className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
           >
-            {BRAND_PORTFOLIO_CARDS.map((brand, idx) => {
-              const cmsBrand = cms.brands.find(
-                (b) => b.id === brand.id || b.slug === brand.id
+            {activeBrands.map((cmsBrand, idx) => {
+              const fallbackExtra =
+                DEFAULT_BRAND_PORTFOLIO_EXTRAS[cmsBrand.id] ||
+                DEFAULT_BRAND_PORTFOLIO_EXTRAS[cmsBrand.slug];
+              const fallbackCard = BRAND_PORTFOLIO_CARDS.find(
+                (c) => c.id === cmsBrand.id || c.id === cmsBrand.slug
               );
-              const isHighlighted = activeBrandId === brand.id;
+              const bullets: string[] =
+                Array.isArray(cmsBrand.portfolioBullets) && cmsBrand.portfolioBullets.length > 0
+                  ? cmsBrand.portfolioBullets
+                  : fallbackExtra?.portfolioBullets ??
+                    fallbackCard?.bullets ??
+                    cmsBrand.capabilities.map((cap) => cap.title);
+              const categoryTitle = (
+                cmsBrand.cardSubtitle ||
+                cmsBrand.shortCategory ||
+                fallbackCard?.categoryTitle ||
+                'SPECIALIZED SOLUTIONS'
+              ).toUpperCase();
+              const description =
+                cmsBrand.summary || fallbackCard?.description || cmsBrand.overview;
+              const exploreLabel =
+                cmsBrand.exploreLabel ||
+                fallbackExtra?.exploreLabel ||
+                fallbackCard?.exploreLabel ||
+                `Explore ${cmsBrand.name}`;
+              const href =
+                sanitizeSafeUrl(
+                  cmsBrand.externalUrl ||
+                    fallbackExtra?.externalUrl ||
+                    fallbackCard?.href
+                ) || `/brands/${cmsBrand.slug}`;
+
+              const isHighlighted = activeBrandId === cmsBrand.id;
               const tone = isHighlighted ? 'light' : 'dark';
-              const customLightUrl = sanitizeSafeUrl(cmsBrand?.logoLightUrl);
-              const customDarkUrl = sanitizeSafeUrl(cmsBrand?.logoDarkUrl);
+              const customLightUrl = sanitizeSafeUrl(cmsBrand.logoLightUrl);
+              const customDarkUrl = sanitizeSafeUrl(cmsBrand.logoDarkUrl);
 
               return (
                 <motion.article
-                  key={brand.id}
-                  data-brand-card-id={brand.id}
+                  key={cmsBrand.id}
+                  data-brand-card-id={cmsBrand.id}
                   initial={prefersReduced ? false : { opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={VIEWPORT_REVEAL}
@@ -796,10 +979,10 @@ export const BrandsPage: React.FC = () => {
                     ease: EASE_CINEMATIC,
                   }}
                   whileHover={prefersReduced ? undefined : { y: -4 }}
-                  onMouseEnter={() => setActiveBrandId(brand.id)}
-                  onPointerDown={() => setActiveBrandId(brand.id)}
-                  onTouchStart={() => setActiveBrandId(brand.id)}
-                  onFocus={() => setActiveBrandId(brand.id)}
+                  onMouseEnter={() => setActiveBrandId(cmsBrand.id)}
+                  onPointerDown={() => setActiveBrandId(cmsBrand.id)}
+                  onTouchStart={() => setActiveBrandId(cmsBrand.id)}
+                  onFocus={() => setActiveBrandId(cmsBrand.id)}
                   className={`group rounded-[16px] p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 ${
                     isHighlighted
                       ? 'text-white border border-[#b5152a] shadow-[0_20px_48px_-14px_rgba(140,12,28,0.45)]'
@@ -815,17 +998,17 @@ export const BrandsPage: React.FC = () => {
                   }
                 >
                   <div>
-                    {/* Brand Logo linked from CMS / Backend brand configuration (Sized prominently like Photo 5) */}
-                    <div className="min-h-[62px] sm:min-h-[70px] flex items-center justify-start">
+                    {/* Brand Logo linked cleanly at balanced original size */}
+                    <div className="min-h-[54px] flex items-center justify-start">
                       <BrandLogoMark
-                        brandId={cmsBrand?.id || brand.id}
+                        brandId={cmsBrand.id}
                         customLightUrl={customLightUrl}
                         customDarkUrl={customDarkUrl}
-                        altName={cmsBrand?.name || brand.name}
+                        altName={cmsBrand.name}
                         tone={tone}
                         preferHorizontal
                         align="left"
-                        className="max-w-full min-h-[54px] sm:min-h-[64px]"
+                        className="w-[155px] sm:w-[190px] h-[48px] sm:h-[52px]"
                       />
                     </div>
 
@@ -835,16 +1018,16 @@ export const BrandsPage: React.FC = () => {
                         isHighlighted ? 'text-white' : 'text-[#e51b32]'
                       }`}
                     >
-                      {brand.categoryTitle}
+                      {categoryTitle}
                     </h3>
 
-                    {/* Summary Description (Clean justified edges) */}
+                    {/* Summary Description (Clean justified edges + Bold/Italic rich text) */}
                     <p
                       className={`mt-2.5 text-[13px] leading-[1.65] text-justify transition-colors duration-300 ${
                         isHighlighted ? 'text-white/90' : 'text-[#2e2e32]'
                       }`}
                     >
-                      {brand.description}
+                      <RichTextContent text={description} />
                     </p>
 
                     {/* Service Bullet List */}
@@ -855,8 +1038,10 @@ export const BrandsPage: React.FC = () => {
                           : 'text-[#222226] marker:text-[#222226]'
                       }`}
                     >
-                      {brand.bullets.map((bullet) => (
-                        <li key={bullet}>{bullet}</li>
+                      {bullets.map((bullet) => (
+                        <li key={bullet}>
+                          <RichTextContent text={bullet} />
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -864,15 +1049,15 @@ export const BrandsPage: React.FC = () => {
                   {/* Explore External Brand Subdomain CTA */}
                   <div className="mt-7 pt-2 flex justify-end">
                     <motion.a
-                      href={brand.href}
-                      target="_blank"
+                      href={href}
+                      target={href.startsWith('http') ? '_blank' : undefined}
                       rel="noopener noreferrer"
                       whileHover={prefersReduced ? undefined : { scale: 1.03 }}
                       whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                       transition={{ duration: 0.2, ease: EASE_HOVER }}
                       className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#e51b32] text-white font-display text-[12px] font-bold tracking-wide hover:bg-[#c91429] shadow-[0_8px_20px_-6px_rgba(229,27,50,0.55)] transition-colors"
                     >
-                      <span>{brand.exploreLabel}</span>
+                      <span>{exploreLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </motion.a>
                   </div>

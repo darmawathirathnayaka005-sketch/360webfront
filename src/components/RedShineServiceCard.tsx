@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { EASE_HOVER } from './MotionPrimitives';
+import { RichTextContent } from '../utils/richText';
 
 const SERVICE_ICON_MAP: Record<string, LucideIcon> = {
   // NEXCEN
@@ -166,7 +167,7 @@ export const RedShineServiceCard: React.FC<RedShineServiceCardProps> = ({
             isStandard ? 'text-sm' : 'text-xs pl-11'
           }`}
         >
-          {description}
+          <RichTextContent text={description} />
         </p>
       </div>
     </motion.article>

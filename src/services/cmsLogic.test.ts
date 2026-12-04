@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   computeEffectiveStats,
+  extractSiteVerificationToken,
   filterBrandsByCategory,
+  filterNewsByBrand,
   filterNewsByCategory,
   normalizeRoutePath,
   resolvePublicSitePath,
@@ -13,6 +15,13 @@ import {
   sanitizeSlug,
   stripSitePrefix,
 } from '../utils/cmsHelpers';
+import { parseRichTextTokens, stripRichTextMarkers } from '../utils/richText';
+import {
+  hashPassword,
+  signAdminToken,
+  verifyAdminToken,
+  verifyPasswordHash,
+} from '../../backend-cms/server/adminAuth';
 import {
   sanitizeSupabaseBucketName,
   validateSafeExternalBackendOrigin,
@@ -203,20 +212,42 @@ test('cookie consent preferences serialize, parse, and always enforce strictly n
   assert.equal(parseCookieConsent(null), null);
 });
 
-test('public frontend removes all CMS admin files and ships hardened Netlify _redirects & _headers', () => {
-  const removedPaths = [
+test('public frontend removes all CMS admin files while standalone backend-cms stays isolated', () => {
+  const forbiddenPublicPaths = [
     'src/pages/AdminPage.tsx',
+    'src/pages/admin',
     'src/components/admin',
+    'src/context/AdminAuthContext.tsx',
     'src/services/adminApi.ts',
-    'src/services/supabaseSync.ts',
+    'src/services/cmsAdminApi.ts',
     'server/auth.ts',
+    'server/adminAuth.ts',
+    'server/cmsPersistence.ts',
     'server/excelExport.ts',
   ];
-  for (const rel of removedPaths) {
+  for (const rel of forbiddenPublicPaths) {
     assert.equal(
       fs.existsSync(path.resolve(process.cwd(), rel)),
       false,
-      `Expected backend/admin path "${rel}" to be removed from public frontend`
+      `Expected admin path "${rel}" to be absent from public frontend`
+    );
+  }
+
+  const standaloneBackendPaths = [
+    'backend-cms/package.json',
+    'backend-cms/server.ts',
+    'backend-cms/src/App.tsx',
+    'backend-cms/server/adminAuth.ts',
+    'backend-cms/server/cmsPersistence.ts',
+    'backend-cms/server/excelExport.ts',
+    'backend-cms/src/pages/admin/AdminLoginPage.tsx',
+    'backend-cms/src/pages/admin/AdminOverviewPage.tsx',
+  ];
+  for (const rel of standaloneBackendPaths) {
+    assert.equal(
+      fs.existsSync(path.resolve(process.cwd(), rel)),
+      true,
+      `Expected separated CMS backend path "${rel}" to exist`
     );
   }
 
@@ -227,3 +258,73 @@ test('public frontend removes all CMS admin files and ships hardened Netlify _re
   assert.match(headersContent, /X-Content-Type-Options:\s*nosniff/);
   assert.match(headersContent, /Referrer-Policy:/);
 });
+
+test('rich-text parser converts bold, italic, and bold-italic markers cleanly and strips HTML tags safely', () => {
+  const tokens = parseRichTextTokens('Normal **BoldText** and *ItalicText* and ***Both*** end');
+  assert.deepEqual(tokens, [
+    { type: 'text', value: 'Normal ' },
+    { type: 'bold', value: 'BoldText' },
+    { type: 'text', value: ' and ' },
+    { type: 'italic', value: 'ItalicText' },
+    { type: 'text', value: ' and ' },
+    { type: 'bold-italic', value: 'Both' },
+    { type: 'text', value: ' end' },
+  ]);
+
+  assert.equal(
+    stripRichTextMarkers('Bringing **Expertise** and *Dedication* to life.'),
+    'Bringing Expertise and Dedication to life.'
+  );
+});
+
+test('extractSiteVerificationToken accepts raw tokens or full Google meta snippets', () => {
+  assert.equal(
+    extractSiteVerificationToken('<meta name="google-site-verification" content="abc123XYZ_token" />'),
+    'abc123XYZ_token'
+  );
+  assert.equal(extractSiteVerificationToken('raw_token_987'), 'raw_token_987');
+  assert.equal(extractSiteVerificationToken(''), '');
+});
+
+test('filterNewsByBrand supports multi-brand brandIds arrays alongside primary brandId', () => {
+  const articles = [
+    {
+      ...DEFAULT_CMS_DATA.news[0],
+      id: 'multi-1',
+      brandId: 'rewave-studio',
+      brandIds: ['rewave-studio', 'nexcen'],
+      isPublished: true,
+    },
+    {
+      ...DEFAULT_CMS_DATA.news[0],
+      id: 'single-1',
+      brandId: 'bizfin-corporate',
+      brandIds: ['bizfin-corporate'],
+      isPublished: true,
+    },
+  ];
+  const nexcenNews = filterNewsByBrand(articles, 'nexcen');
+  assert.equal(nexcenNews.length, 1);
+  assert.equal(nexcenNews[0].id, 'multi-1');
+});
+
+test('admin scrypt password hashing and HMAC session tokens validate properly and reject tampering', () => {
+  const hash = hashPassword('S3cure#360Pass');
+  assert.equal(verifyPasswordHash('S3cure#360Pass', hash), true);
+  assert.equal(verifyPasswordHash('wrong-pass', hash), false);
+
+  const token = signAdminToken({
+    sub: 'admin-1',
+    email: 'admin@360management.lk',
+    fullName: 'Super Admin',
+    role: 'super_admin',
+    isRootAdmin: true,
+  });
+  const parsed = verifyAdminToken(token);
+  assert.ok(parsed);
+  assert.equal(parsed.email, 'admin@360management.lk');
+  assert.equal(parsed.role, 'super_admin');
+
+  assert.equal(verifyAdminToken(`${token}tampered`), null);
+});
+
